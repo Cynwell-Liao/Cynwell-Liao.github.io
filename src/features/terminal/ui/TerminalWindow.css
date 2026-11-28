@@ -475,14 +475,14 @@
   display: none;
 }
 
-.terminal-desktop[data-mobile='true'] .terminal-screen {
+.terminal-desktop[data-native-input='true'] .terminal-screen {
   display: flex;
   flex-direction: column;
   overflow: hidden;
   padding: 0;
 }
 
-.terminal-desktop[data-mobile='true'] .terminal-output {
+.terminal-desktop[data-native-input='true'] .terminal-output {
   flex: 1;
   min-height: 0;
   overflow: auto;
@@ -490,12 +490,12 @@
   overscroll-behavior: none;
 }
 
-.terminal-desktop[data-mobile='true'] .terminal-output:focus-visible {
+.terminal-desktop[data-native-input='true'] .terminal-output:focus-visible {
   outline: 2px solid #007aff;
   outline-offset: -2px;
 }
 
-.terminal-desktop[data-mobile='true'] .terminal-command {
+.terminal-desktop[data-native-input='true'] .terminal-command {
   flex-shrink: 0;
   align-items: center;
   min-height: 44px;
@@ -503,27 +503,15 @@
   border-top: 1px solid var(--terminal-divider);
 }
 
-.terminal-desktop[data-mobile='true'] .terminal-input-wrap {
-  --terminal-input-scale: 0.8125; /* 13px / 16px */
-  --terminal-touch-input-height: 44px;
-  height: var(--terminal-touch-input-height);
-  overflow: clip;
+.terminal-desktop[data-native-input='true'] .terminal-input {
+  height: 44px;
+  padding-right: 0;
+  font-size: max(16px, 1rem);
+  line-height: normal;
+  caret-color: auto;
 }
 
-.terminal-desktop[data-mobile='true'] .terminal-input-surface {
-  /* iOS uses the input's font size before transforms when deciding focus zoom. */
-  width: calc(100% / var(--terminal-input-scale));
-  font-size: 16px;
-  line-height: calc(17px / var(--terminal-input-scale));
-  transform: scale(var(--terminal-input-scale));
-  transform-origin: top left;
-}
-
-.terminal-desktop[data-mobile='true'] .terminal-input {
-  height: calc(var(--terminal-touch-input-height) / var(--terminal-input-scale));
-}
-
-.terminal-desktop[data-mobile='true'] .terminal-caret-track {
-  top: 50%;
-  transform: translateY(-50%);
+.terminal-desktop[data-native-input='true'] .terminal-input:focus-visible {
+  outline: 2px solid var(--terminal-accent);
+  outline-offset: -2px;
 }

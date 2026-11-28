@@ -27,8 +27,8 @@ export function TerminalWindow(props: TerminalWindowProps) {
   } = props
   const reducedMotion = useReducedMotion()
   const session = useTerminalSession(props)
-  const mobileViewport = useTerminalViewport()
-  const isMobile = mobileViewport !== null
+  const { isMobile, touchCapable, viewport } = useTerminalViewport()
+  const nativeInput = isMobile || touchCapable
   const {
     mode,
     bounds,
@@ -44,7 +44,7 @@ export function TerminalWindow(props: TerminalWindowProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const screenRef = useRef<HTMLDivElement>(null)
   const outputRef = useRef<HTMLDivElement>(null)
-  const scrollbackRef = isMobile ? outputRef : screenRef
+  const scrollbackRef = nativeInput ? outputRef : screenRef
   const restoreRef = useRef<HTMLButtonElement>(null)
   const [minimized, setMinimized] = useState(false)
   const [hasMinimized, setHasMinimized] = useState(false)
@@ -78,27 +78,37 @@ export function TerminalWindow(props: TerminalWindowProps) {
     }
     const input = inputRef.current
     // Touch users choose when to open the keyboard by tapping the prompt.
-    const focusTarget = isMobile ? dialogRef.current : input
-    focusTarget?.focus({ preventScroll: true })
+    const focusTarget = nativeInput ? dialogRef.current : input
+    if (input !== document.activeElement) focusTarget?.focus({ preventScroll: true })
     const savedView = minimizedView.current
     if (input && savedView) {
-      const restoreView = () => {
-        input.setSelectionRange(
-          savedView.selectionStart,
-          savedView.selectionEnd,
-          savedView.selectionDirection
-        )
-        input.scrollLeft = savedView.inputScroll
+      const restoreScrollback = () => {
         if (scrollbackRef.current) {
           scrollbackRef.current.scrollTop = savedView.outputScroll
         }
       }
-      restoreView()
+      const restoredValue = input.value
+      input.setSelectionRange(
+        savedView.selectionStart,
+        savedView.selectionEnd,
+        savedView.selectionDirection
+      )
+      input.scrollLeft = savedView.inputScroll
+      restoreScrollback()
       // WebKit may apply focus-based scroll anchoring after layout effects.
-      // Reapply the saved view on the next frame once that adjustment settles.
+      // Restore scroll after it settles without resetting an active selection.
       let settledFrame = 0
       const frame = requestAnimationFrame(() => {
-        settledFrame = requestAnimationFrame(restoreView)
+        settledFrame = requestAnimationFrame(() => {
+          if (
+            input.value === restoredValue &&
+            input.selectionStart === savedView.selectionStart &&
+            input.selectionEnd === savedView.selectionEnd
+          ) {
+            input.scrollLeft = savedView.inputScroll
+          }
+          restoreScrollback()
+        })
       })
       minimizedView.current = null
       return () => {
@@ -107,7 +117,7 @@ export function TerminalWindow(props: TerminalWindowProps) {
       }
     }
     return undefined
-  }, [minimized, handledActivation, isMobile, scrollbackRef])
+  }, [minimized, handledActivation, nativeInput, scrollbackRef])
 
   useEffect(() => {
     onFullscreenChange?.(windowMode === 'fullscreen' && !minimized)
@@ -143,7 +153,7 @@ export function TerminalWindow(props: TerminalWindowProps) {
   }, [])
 
   const focusWindow = () => {
-    const target = isMobile ? dialogRef.current : inputRef.current
+    const target = nativeInput ? dialogRef.current : inputRef.current
     target?.focus({ preventScroll: true })
   }
 
@@ -181,17 +191,44 @@ export function TerminalWindow(props: TerminalWindowProps) {
   const insetRight = 'max(12px, env(safe-area-inset-right))'
   const insetTop = 'max(12px, env(safe-area-inset-top))'
   const insetBottom = 'max(12px, env(safe-area-inset-bottom))'
-  const windowStyle = mobileViewport
+  const layoutViewport = document.documentElement
+  const viewportConstrained =
+    viewport.offsetLeft !== 0 ||
+    viewport.offsetTop !== 0 ||
+    viewport.width < layoutViewport.clientWidth ||
+    viewport.height < layoutViewport.clientHeight
+  // Clamp the rendered window without overwriting the user's desktop bounds.
+  const visibleWidth = Math.min(bounds.width, viewport.width)
+  const visibleHeight = Math.min(bounds.height, viewport.height)
+  const windowStyle = isMobile
     ? {
-        left: `calc(${String(mobileViewport.offsetLeft)}px + ${insetLeft})`,
-        top: `calc(${String(mobileViewport.offsetTop)}px + ${insetTop})`,
-        width: `max(1px, calc(${String(mobileViewport.width)}px - ${insetLeft} - ${insetRight}))`,
-        height: `clamp(1px, calc(${String(mobileViewport.height)}px - ${insetTop} - ${insetBottom}), 560px)`,
+        left: `calc(${String(viewport.offsetLeft)}px + ${insetLeft})`,
+        top: `calc(${String(viewport.offsetTop)}px + ${insetTop})`,
+        width: `max(1px, calc(${String(viewport.width)}px - ${insetLeft} - ${insetRight}))`,
+        height: `clamp(1px, calc(${String(viewport.height)}px - ${insetTop} - ${insetBottom}), 560px)`,
       }
-    : { left: bounds.x, top: bounds.y, width: bounds.width, height: bounds.height }
+    : viewportConstrained
+      ? {
+          left: Math.max(
+            viewport.offsetLeft,
+            Math.min(bounds.x, viewport.offsetLeft + viewport.width - visibleWidth)
+          ),
+          top: Math.max(
+            viewport.offsetTop,
+            Math.min(bounds.y, viewport.offsetTop + viewport.height - visibleHeight)
+          ),
+          width: visibleWidth,
+          height: visibleHeight,
+        }
+      : { left: bounds.x, top: bounds.y, width: bounds.width, height: bounds.height }
 
   return (
-    <div className="terminal-desktop" data-mobile={isMobile} data-theme={theme}>
+    <div
+      className="terminal-desktop"
+      data-mobile={isMobile}
+      data-native-input={nativeInput}
+      data-theme={theme}
+    >
       {minimized && !onMinimizedChange && (
         <motion.button
           animate={{ opacity: 1, y: 0 }}
@@ -337,6 +374,7 @@ export function TerminalWindow(props: TerminalWindowProps) {
                 active={active}
                 caret={caret}
                 inputRef={inputRef}
+                nativeInput={nativeInput}
                 onCaretChange={setCaret}
                 session={session}
               />

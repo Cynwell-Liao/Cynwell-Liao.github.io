@@ -12,7 +12,7 @@ async function openTerminal(page: Page) {
   await expect(page.getByRole('dialog', { name: 'Terminal' })).toBeVisible()
 }
 
-test('mobile terminal uses desktop text sizing and touch controls without opening the keyboard @mobile', async ({
+test('mobile terminal uses a native-size prompt without opening the keyboard on launch @mobile', async ({
   page,
 }) => {
   await openTerminal(page)
@@ -28,18 +28,8 @@ test('mobile terminal uses desktop text sizing and touch controls without openin
     await expect(text).toHaveCSS('line-height', '17px')
   }
   await expect(input).toHaveCSS('font-size', '16px')
-  const renderedInputSize = await input.evaluate((element) => {
-    const inputStyle = getComputedStyle(element)
-    const surface = element.closest('.terminal-input-surface')
-    if (!surface) throw new Error('Terminal input surface is missing')
-    const scale = new DOMMatrixReadOnly(getComputedStyle(surface).transform).a
-    return {
-      fontSize: Number.parseFloat(inputStyle.fontSize) * scale,
-      lineHeight: Number.parseFloat(inputStyle.lineHeight) * scale,
-    }
-  })
-  expect(renderedInputSize.fontSize).toBeCloseTo(13)
-  expect(renderedInputSize.lineHeight).toBeCloseTo(17)
+  await expect(dialog.locator('.terminal-input-surface')).toHaveCSS('transform', 'none')
+  await expect(input).not.toHaveCSS('caret-color', 'rgba(0, 0, 0, 0)')
   await expect(input).toHaveAttribute('enterkeyhint', 'enter')
   expect((await input.boundingBox())?.height).toBeCloseTo(44, 1)
   await expect(page.getByRole('button', { name: 'Resize terminal' })).toHaveCount(0)
@@ -62,22 +52,13 @@ test('mobile terminal uses desktop text sizing and touch controls without openin
 
   await input.tap()
   await expect(input).toBeFocused()
-  await input.fill('long-draft-'.repeat(30))
-  await input.press('End')
+  const longDraft = 'long-draft-'.repeat(30)
+  await input.fill(longDraft)
+  await input.press('ArrowLeft')
   await expect
-    .poll(() => input.evaluate((element) => element.scrollLeft))
-    .toBeGreaterThan(0)
-  await expect
-    .poll(async () => {
-      const inputBounds = await input.boundingBox()
-      const caretBounds = await dialog.locator('.terminal-cursor').boundingBox()
-      if (!inputBounds || !caretBounds) return false
-      return (
-        caretBounds.x >= inputBounds.x &&
-        caretBounds.x + caretBounds.width <= inputBounds.x + inputBounds.width + 1
-      )
-    })
-    .toBe(true)
+    .poll(() => input.evaluate((element: HTMLInputElement) => element.selectionStart))
+    .toBe(longDraft.length - 1)
+  await expect(dialog.locator('.terminal-cursor')).toHaveCount(0)
   await input.fill('saved mobile draft')
   await page.getByRole('button', { name: 'Minimize terminal' }).tap()
   await expect(dialog).toHaveCount(0)
@@ -155,35 +136,54 @@ test('reading mobile scrollback keeps the prompt visible and does not steal focu
   }
 })
 
+async function mockKeyboardViewport(page: Page, wideTouchLayout = false) {
+  const viewportSize = page.viewportSize()
+  if (!viewportSize) throw new Error('Mobile viewport is unavailable')
+  // Init scripts run before the viewport meta tag is parsed. Seed the mock from
+  // the configured device size instead of the temporary desktop layout viewport.
+  await page.addInitScript(
+    ({ width, height, wideTouchLayout }) => {
+      if (wideTouchLayout) {
+        // Simulate a wide touch device whose primary pointer supports hover.
+        const matchMedia = window.matchMedia.bind(window)
+        window.matchMedia = (query) =>
+          matchMedia(
+            query === '(max-width: 639px), (hover: none) and (pointer: coarse)'
+              ? '(max-width: 639px)'
+              : query
+          )
+      }
+      const state = {
+        width,
+        height,
+        offsetLeft: 0,
+        offsetTop: 0,
+        scale: 1,
+      }
+      const viewport = new EventTarget()
+      for (const key of Object.keys(state) as (keyof typeof state)[]) {
+        Object.defineProperty(viewport, key, { get: () => state[key] })
+      }
+      Object.defineProperty(window, 'visualViewport', {
+        configurable: true,
+        value: viewport,
+      })
+      window.addEventListener('terminal-test-viewport', (event) => {
+        Object.assign(state, (event as CustomEvent<Partial<typeof state>>).detail)
+        viewport.dispatchEvent(new Event('resize'))
+        viewport.dispatchEvent(new Event('scroll'))
+      })
+    },
+    { ...viewportSize, wideTouchLayout }
+  )
+}
+
 test('mobile terminal fits keyboard viewport changes and leaves pinch zoom to the browser @mobile', async ({
   page,
 }) => {
   const viewportSize = page.viewportSize()
   if (!viewportSize) throw new Error('Mobile viewport is unavailable')
-  // Init scripts run before the viewport meta tag is parsed. Seed the mock from
-  // the configured device size instead of the temporary desktop layout viewport.
-  await page.addInitScript(({ width, height }) => {
-    const state = {
-      width,
-      height,
-      offsetLeft: 0,
-      offsetTop: 0,
-      scale: 1,
-    }
-    const viewport = new EventTarget()
-    for (const key of Object.keys(state) as (keyof typeof state)[]) {
-      Object.defineProperty(viewport, key, { get: () => state[key] })
-    }
-    Object.defineProperty(window, 'visualViewport', {
-      configurable: true,
-      value: viewport,
-    })
-    window.addEventListener('terminal-test-viewport', (event) => {
-      Object.assign(state, (event as CustomEvent<Partial<typeof state>>).detail)
-      viewport.dispatchEvent(new Event('resize'))
-      viewport.dispatchEvent(new Event('scroll'))
-    })
-  }, viewportSize)
+  await mockKeyboardViewport(page)
   await openTerminal(page)
   const dialog = page.getByRole('dialog', { name: 'Terminal' })
   const input = page.getByRole('textbox', { name: 'Terminal command input' })
@@ -251,6 +251,52 @@ test('mobile terminal fits keyboard viewport changes and leaves pinch zoom to th
   })
   await expect.poll(async () => dialog.boundingBox()).toEqual(originalBounds)
   await expect(input).toHaveValue('keyboard draft')
+})
+
+test('wide touch layout keeps desktop controls and fits the native prompt above the keyboard @mobile', async ({
+  page,
+}) => {
+  const viewportSize = { width: 1024, height: 768 }
+  await page.setViewportSize(viewportSize)
+  await mockKeyboardViewport(page, true)
+  await openTerminal(page)
+
+  const dialog = page.getByRole('dialog', { name: 'Terminal' })
+  const input = page.getByRole('textbox', { name: 'Terminal command input' })
+  await expect(dialog).toBeFocused()
+  await expect(dialog.getByRole('button', { name: 'Enter full screen' })).toBeEnabled()
+  await expect(input).toHaveCSS('font-size', '16px')
+  await expect(dialog.locator('.terminal-cursor')).toHaveCount(0)
+  const originalBounds = await dialog.boundingBox()
+
+  await input.tap()
+  await input.fill('pwd')
+  await page.evaluate(() => {
+    window.dispatchEvent(
+      new CustomEvent('terminal-test-viewport', {
+        detail: { height: 280, offsetTop: 70 },
+      })
+    )
+  })
+  await expect
+    .poll(async () => {
+      const bounds = await input.boundingBox()
+      return Boolean(bounds && bounds.y >= 70 && bounds.y + bounds.height <= 350)
+    })
+    .toBe(true)
+  await expect(input).toBeFocused()
+  await expect(input).toHaveValue('pwd')
+
+  await page.evaluate(({ height }) => {
+    window.dispatchEvent(
+      new CustomEvent('terminal-test-viewport', { detail: { height, offsetTop: 0 } })
+    )
+  }, viewportSize)
+  await expect.poll(() => dialog.boundingBox()).toEqual(originalBounds)
+  await input.press('Enter')
+  await expect(dialog.getByRole('log')).toContainText('~ % pwd')
+  await input.press('ArrowUp')
+  await expect(input).toHaveValue('pwd')
 })
 
 test('mobile terminal keeps its prompt and controls usable in narrow portrait and landscape @mobile', async ({

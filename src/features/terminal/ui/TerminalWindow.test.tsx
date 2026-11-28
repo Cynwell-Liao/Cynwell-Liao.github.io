@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -281,6 +281,30 @@ describe('TerminalWindow', () => {
       expect(restoredInput).toHaveValue(expected)
     }
   )
+
+  it('keeps a new caret position when deferred restoration settles', async () => {
+    const user = userEvent.setup()
+    renderTerminalWindow()
+    const input = getTerminalInput()
+    await user.type(input, 'abcdef')
+    input.setSelectionRange(2, 2)
+    await user.click(screen.getByRole('button', { name: 'Minimize terminal' }))
+
+    const frames: FrameRequestCallback[] = []
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      frames.push(callback)
+      return frames.length
+    })
+    await user.click(screen.getByRole('button', { name: 'Restore terminal' }))
+
+    const restoredInput = getTerminalInput()
+    expect(restoredInput.selectionStart).toBe(2)
+    restoredInput.setSelectionRange(4, 4)
+    act(() => {
+      for (const frame of frames) frame(0)
+    })
+    expect(restoredInput.selectionStart).toBe(4)
+  })
 
   it('preserves horizontal input scrolling across minimize and restore', async () => {
     const user = userEvent.setup()

@@ -19,6 +19,7 @@ function createVisualViewport() {
 
 describe('useTerminalViewport', () => {
   let media: ReturnType<typeof createMediaQuery>
+  let touch: ReturnType<typeof createMediaQuery>
   let viewport: ReturnType<typeof createVisualViewport>
   let frames: Map<number, FrameRequestCallback>
   let nextFrame: number
@@ -36,6 +37,7 @@ describe('useTerminalViewport', () => {
 
   beforeEach(() => {
     media = createMediaQuery(true)
+    touch = createMediaQuery(true)
     viewport = createVisualViewport()
     frames = new Map()
     nextFrame = 0
@@ -46,7 +48,7 @@ describe('useTerminalViewport', () => {
       'matchMedia',
       vi.fn((query: string) => {
         queries.push(query)
-        return media
+        return query.startsWith('(any-pointer:') ? touch : media
       })
     )
     vi.stubGlobal('visualViewport', viewport)
@@ -70,8 +72,13 @@ describe('useTerminalViewport', () => {
     viewport.offsetTop = 8
     const { result } = renderHook(useTerminalViewport)
 
-    expect(queries).toEqual(['(max-width: 639px), (hover: none) and (pointer: coarse)'])
-    expect(result.current).toEqual({
+    expect(queries).toEqual([
+      '(max-width: 639px), (hover: none) and (pointer: coarse)',
+      '(any-pointer: coarse), (pointer: coarse)',
+    ])
+    expect(result.current.isMobile).toBe(true)
+    expect(result.current.touchCapable).toBe(true)
+    expect(result.current.viewport).toEqual({
       width: 390,
       height: 780,
       offsetLeft: 0,
@@ -82,19 +89,19 @@ describe('useTerminalViewport', () => {
 
   it('follows keyboard resizing and panning, then restores the visible area', () => {
     const { result } = renderHook(useTerminalViewport)
-    const original = result.current
+    const original = result.current.viewport
 
     viewport.height = 360
     viewport.dispatchEvent(new Event('resize'))
     flushFrame()
-    expect(result.current?.height).toBe(360)
+    expect(result.current.viewport.height).toBe(360)
     expect(window.innerHeight).toBe(844)
 
     viewport.offsetTop = 50
     viewport.offsetLeft = 3
     viewport.dispatchEvent(new Event('scroll'))
     flushFrame()
-    expect(result.current).toEqual({
+    expect(result.current.viewport).toEqual({
       width: 390,
       height: 360,
       offsetLeft: 3,
@@ -104,18 +111,18 @@ describe('useTerminalViewport', () => {
     Object.assign(viewport, { height: 780, offsetLeft: 0, offsetTop: 0 })
     viewport.dispatchEvent(new Event('resize'))
     flushFrame()
-    expect(result.current).toEqual(original)
+    expect(result.current.viewport).toEqual(original)
   })
 
   it('coalesces viewport events and ignores unchanged geometry', () => {
     const { result } = renderHook(useTerminalViewport)
-    const original = result.current
+    const original = result.current.viewport
     viewport.dispatchEvent(new Event('resize'))
     viewport.dispatchEvent(new Event('scroll'))
     window.dispatchEvent(new Event('resize'))
     expect(requestAnimationFrame).toHaveBeenCalledTimes(1)
     flushFrame()
-    expect(result.current).toBe(original)
+    expect(result.current.viewport).toBe(original)
 
     viewport.height = 380
     viewport.dispatchEvent(new Event('resize'))
@@ -123,12 +130,12 @@ describe('useTerminalViewport', () => {
     viewport.dispatchEvent(new Event('resize'))
     expect(requestAnimationFrame).toHaveBeenCalledTimes(2)
     flushFrame()
-    expect(result.current?.height).toBe(340)
+    expect(result.current.viewport.height).toBe(340)
   })
 
   it('freezes dimensions and offsets while pinching and resumes at normal scale', () => {
     const { result } = renderHook(useTerminalViewport)
-    const original = result.current
+    const original = result.current.viewport
     Object.assign(viewport, {
       scale: 2,
       width: 195,
@@ -139,7 +146,7 @@ describe('useTerminalViewport', () => {
     viewport.dispatchEvent(new Event('resize'))
     viewport.dispatchEvent(new Event('scroll'))
     flushFrame()
-    expect(result.current).toBe(original)
+    expect(result.current.viewport).toBe(original)
 
     Object.assign(viewport, {
       scale: 1.001,
@@ -150,7 +157,7 @@ describe('useTerminalViewport', () => {
     })
     viewport.dispatchEvent(new Event('resize'))
     flushFrame()
-    expect(result.current).toEqual({
+    expect(result.current.viewport).toEqual({
       width: 390,
       height: 780,
       offsetLeft: 0,
@@ -161,7 +168,7 @@ describe('useTerminalViewport', () => {
   it('uses layout dimensions when opened while already zoomed', () => {
     Object.assign(viewport, { scale: 2, width: 195, height: 390, offsetTop: 150 })
     const { result } = renderHook(useTerminalViewport)
-    expect(result.current).toEqual({
+    expect(result.current.viewport).toEqual({
       width: 390,
       height: 844,
       offsetLeft: 0,
@@ -170,13 +177,13 @@ describe('useTerminalViewport', () => {
     viewport.offsetTop = 200
     viewport.dispatchEvent(new Event('scroll'))
     flushFrame()
-    expect(result.current?.offsetTop).toBe(0)
+    expect(result.current.viewport.offsetTop).toBe(0)
   })
 
   it('falls back to window dimensions when the visual viewport API is unavailable', () => {
     vi.stubGlobal('visualViewport', undefined)
     const { result, unmount } = renderHook(useTerminalViewport)
-    expect(result.current).toEqual({
+    expect(result.current.viewport).toEqual({
       width: 390,
       height: 844,
       offsetLeft: 0,
@@ -187,7 +194,7 @@ describe('useTerminalViewport', () => {
     vi.stubGlobal('innerHeight', 390)
     window.dispatchEvent(new Event('resize'))
     flushFrame()
-    expect(result.current).toEqual({
+    expect(result.current.viewport).toEqual({
       width: 844,
       height: 390,
       offsetLeft: 0,
@@ -199,18 +206,20 @@ describe('useTerminalViewport', () => {
   it('adapts to mobile media changes and touch landscape orientation', () => {
     media.matches = false
     const { result } = renderHook(useTerminalViewport)
-    expect(result.current).toBeNull()
+    expect(result.current.isMobile).toBe(false)
+    expect(result.current.touchCapable).toBe(true)
 
     media.matches = true
     media.dispatchEvent(new Event('change'))
     flushFrame()
-    expect(result.current?.width).toBe(390)
+    expect(result.current.isMobile).toBe(true)
+    expect(result.current.viewport.width).toBe(390)
 
     Object.assign(viewport, { width: 844, height: 340 })
     vi.stubGlobal('innerWidth', 844)
     window.dispatchEvent(new Event('resize'))
     flushFrame()
-    expect(result.current).toEqual({
+    expect(result.current.viewport).toEqual({
       width: 844,
       height: 340,
       offsetLeft: 0,
@@ -220,7 +229,13 @@ describe('useTerminalViewport', () => {
     media.matches = false
     media.dispatchEvent(new Event('change'))
     flushFrame()
-    expect(result.current).toBeNull()
+    expect(result.current.isMobile).toBe(false)
+    expect(result.current.viewport.height).toBe(340)
+
+    touch.matches = false
+    touch.dispatchEvent(new Event('change'))
+    flushFrame()
+    expect(result.current.touchCapable).toBe(false)
   })
 
   it('removes listeners and cancels pending frame updates on unmount', () => {

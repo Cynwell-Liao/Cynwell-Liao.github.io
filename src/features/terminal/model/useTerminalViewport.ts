@@ -8,13 +8,9 @@ interface TerminalViewport {
 }
 
 const MOBILE_QUERY = '(max-width: 639px), (hover: none) and (pointer: coarse)'
+const TOUCH_QUERY = '(any-pointer: coarse), (pointer: coarse)'
 
-function readViewport(
-  mobile: boolean,
-  previous: TerminalViewport | null
-): TerminalViewport | null {
-  if (!mobile) return null
-
+function readViewport(previous: TerminalViewport | null): TerminalViewport {
   const viewport = window.visualViewport
   // Follow the keyboard and browser chrome, but leave manual pinch zoom alone.
   if (viewport && Math.abs(viewport.scale - 1) > 0.01 && previous) return previous
@@ -45,9 +41,10 @@ function readViewport(
 
 export function useTerminalViewport() {
   const [mobileQuery] = useState(() => window.matchMedia(MOBILE_QUERY))
-  const [viewport, setViewport] = useState(() =>
-    readViewport(mobileQuery.matches, null)
-  )
+  const [touchQuery] = useState(() => window.matchMedia(TOUCH_QUERY))
+  const [isMobile, setIsMobile] = useState(() => mobileQuery.matches)
+  const [touchCapable, setTouchCapable] = useState(() => touchQuery.matches)
+  const [viewport, setViewport] = useState(() => readViewport(null))
 
   useEffect(() => {
     const visualViewport = window.visualViewport
@@ -56,22 +53,26 @@ export function useTerminalViewport() {
       if (frame !== null) return
       frame = requestAnimationFrame(() => {
         frame = null
-        setViewport((previous) => readViewport(mobileQuery.matches, previous))
+        setIsMobile(mobileQuery.matches)
+        setTouchCapable(touchQuery.matches)
+        setViewport(readViewport)
       })
     }
 
     mobileQuery.addEventListener('change', scheduleUpdate)
+    touchQuery.addEventListener('change', scheduleUpdate)
     window.addEventListener('resize', scheduleUpdate)
     visualViewport?.addEventListener('resize', scheduleUpdate)
     visualViewport?.addEventListener('scroll', scheduleUpdate)
     return () => {
       mobileQuery.removeEventListener('change', scheduleUpdate)
+      touchQuery.removeEventListener('change', scheduleUpdate)
       window.removeEventListener('resize', scheduleUpdate)
       visualViewport?.removeEventListener('resize', scheduleUpdate)
       visualViewport?.removeEventListener('scroll', scheduleUpdate)
       if (frame !== null) cancelAnimationFrame(frame)
     }
-  }, [mobileQuery])
+  }, [mobileQuery, touchQuery])
 
-  return viewport
+  return { isMobile, touchCapable, viewport }
 }
