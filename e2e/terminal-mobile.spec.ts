@@ -195,10 +195,19 @@ test('mobile terminal fits keyboard viewport changes and leaves pinch zoom to th
       viewportSize.width
     )
     expect(originalBounds.y + originalBounds.height).toBeLessThanOrEqual(
-      viewportSize.height
+      viewportSize.height / 2
     )
   }
   await input.fill('keyboard draft')
+  await page.evaluate(async ({ height }) => {
+    window.dispatchEvent(
+      new CustomEvent('terminal-test-viewport', { detail: { height: height / 2 + 16 } })
+    )
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+    )
+  }, viewportSize)
+  await expect.poll(() => dialog.boundingBox()).toEqual(originalBounds)
   await page.evaluate(() => {
     window.dispatchEvent(
       new CustomEvent('terminal-test-viewport', {
@@ -269,6 +278,12 @@ test('wide touch layout keeps desktop controls and fits the native prompt above 
   await expect(input).toHaveCSS('font-size', '16px')
   await expect(dialog.locator('.terminal-cursor')).toHaveCount(0)
   const originalBounds = await dialog.boundingBox()
+  expect(originalBounds).not.toBeNull()
+  if (originalBounds) {
+    expect(originalBounds.y + originalBounds.height).toBeLessThanOrEqual(
+      viewportSize.height / 2
+    )
+  }
 
   await input.tap()
   await input.fill('pwd')
@@ -319,7 +334,7 @@ test('mobile terminal keeps its prompt and controls usable in narrow portrait an
         x: 12,
         y: 12,
         width: viewport.width - 24,
-        height: Math.min(560, viewport.height - 24),
+        height: viewport.height / 2 - 12,
       })
     await expect(input).toBeInViewport()
     await expect(input).toHaveValue('orientation draft')

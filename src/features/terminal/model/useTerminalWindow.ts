@@ -53,13 +53,15 @@ function expandedBounds(mode: Exclude<WindowMode, 'windowed'>): WindowBounds {
   return { x: 0, y: 0, width: window.innerWidth, height: window.innerHeight }
 }
 
-function initialLayout(): WindowLayout {
+function initialLayout(touchCapable: boolean): WindowLayout {
   const width = Math.min(640, window.innerWidth - 24)
   const bounds = clampBounds({
     x: (window.innerWidth - width) / 2,
-    y: 96,
+    y: touchCapable ? MARGIN : 96,
     width,
-    height: Math.min(420, Math.max(240, window.innerHeight - 120)),
+    height: touchCapable
+      ? Math.min(420, window.innerHeight / 2 - MARGIN)
+      : Math.min(420, Math.max(240, window.innerHeight - 120)),
   })
   return {
     mode: 'windowed',
@@ -90,8 +92,8 @@ function resizedBounds(bounds: WindowBounds, widthDelta: number, heightDelta: nu
   })
 }
 
-export function useTerminalWindow() {
-  const [layout, setLayout] = useState(initialLayout)
+export function useTerminalWindow(touchCapable = false) {
+  const [layout, setLayout] = useState(() => initialLayout(touchCapable))
   const stopPointerInteraction = useRef<(() => void) | null>(null)
 
   useEffect(() => {

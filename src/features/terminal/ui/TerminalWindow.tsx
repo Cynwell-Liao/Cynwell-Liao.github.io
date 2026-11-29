@@ -38,7 +38,7 @@ export function TerminalWindow(props: TerminalWindowProps) {
     startDrag,
     startResize,
     resizeBy,
-  } = useTerminalWindow()
+  } = useTerminalWindow(touchCapable)
   const windowMode = isMobile ? 'windowed' : mode
   const dialogRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -205,7 +205,9 @@ export function TerminalWindow(props: TerminalWindowProps) {
         left: `calc(${String(viewport.offsetLeft)}px + ${insetLeft})`,
         top: `calc(${String(viewport.offsetTop)}px + ${insetTop})`,
         width: `max(1px, calc(${String(viewport.width)}px - ${insetLeft} - ${insetRight}))`,
-        height: `clamp(1px, calc(${String(viewport.height)}px - ${insetTop} - ${insetBottom}), 560px)`,
+        // The small viewport keeps the preferred height steady as browser chrome
+        // moves. The visual viewport can still constrain it above the keyboard.
+        height: `max(1px, min(calc(50svh - ${insetTop}), calc(${String(viewport.height)}px - ${insetTop} - ${insetBottom})))`,
       }
     : viewportConstrained
       ? {
