@@ -244,8 +244,7 @@ test('mobile terminal fits keyboard viewport changes and leaves pinch zoom to th
           width: window.innerWidth,
           height: window.innerHeight,
           offsetLeft: 0,
-          // Safari can report the restored height before clearing the pan.
-          offsetTop: 75,
+          offsetTop: 0,
           scale: 1,
         },
       })

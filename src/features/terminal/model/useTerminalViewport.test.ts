@@ -133,24 +133,6 @@ describe('useTerminalViewport', () => {
     expect(result.current.viewport.height).toBe(340)
   })
 
-  it('drops a stale keyboard pan as the viewport height recovers', () => {
-    const { result } = renderHook(useTerminalViewport)
-    Object.assign(viewport, { height: 360, offsetTop: 75 })
-    viewport.dispatchEvent(new Event('resize'))
-    flushFrame()
-    expect(result.current.viewport.offsetTop).toBe(75)
-
-    viewport.height = 820
-    viewport.dispatchEvent(new Event('resize'))
-    flushFrame()
-    expect(result.current.viewport.offsetTop).toBe(24)
-
-    viewport.height = 844
-    viewport.dispatchEvent(new Event('resize'))
-    flushFrame()
-    expect(result.current.viewport.offsetTop).toBe(0)
-  })
-
   it('freezes dimensions and offsets while pinching and resumes at normal scale', () => {
     const { result } = renderHook(useTerminalViewport)
     const original = result.current.viewport

@@ -21,16 +21,7 @@ function readViewport(previous: TerminalViewport | null): TerminalViewport {
           width: viewport.width,
           height: viewport.height,
           offsetLeft: viewport.offsetLeft,
-          // During keyboard dismissal, the height can recover before the old
-          // pan offset clears. Keep the visible area inside the layout viewport.
-          offsetTop: Math.max(
-            0,
-            Math.min(
-              viewport.offsetTop,
-              (document.documentElement.clientHeight || window.innerHeight) -
-                viewport.height
-            )
-          ),
+          offsetTop: viewport.offsetTop,
         }
       : {
           width: window.innerWidth,
