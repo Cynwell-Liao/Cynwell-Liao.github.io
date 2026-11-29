@@ -371,7 +371,7 @@ test('keyboard activation enters full screen and removes every window corner @de
   await expect(dialog).toHaveCSS('border-top-left-radius', originalRadius)
 })
 
-test('the terminal uses a smaller window in a narrow viewport and restores desktop full screen when widened @desktop', async ({
+test('the terminal stays full screen and preserves its draft across viewport widths @desktop', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -390,8 +390,16 @@ test('the terminal uses a smaller window in a narrow viewport and restores deskt
   await expect(dialog).toHaveAttribute('data-window-mode', 'fullscreen')
 
   await page.setViewportSize({ width: 320, height: 568 })
-  await expect(dialog).toHaveAttribute('data-window-mode', 'windowed')
-  await expect(page.getByRole('button', { name: 'Window size locked' })).toBeDisabled()
+  await expect(dialog).toHaveAttribute('data-window-mode', 'fullscreen')
+  await expect(page.getByRole('button', { name: 'Exit full screen' })).toBeEnabled()
+  await expect
+    .poll(() => dialog.boundingBox())
+    .toEqual({
+      x: 0,
+      y: 0,
+      width: 320,
+      height: 568,
+    })
 
   await page.setViewportSize(desktopViewport)
   await expect(dialog).toHaveAttribute('data-window-mode', 'fullscreen')

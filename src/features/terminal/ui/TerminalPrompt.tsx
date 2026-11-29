@@ -15,7 +15,6 @@ interface TerminalPromptProps {
   active: boolean
   session: TerminalSession
   inputRef: RefObject<HTMLInputElement | null>
-  nativeInput: boolean
   caret: TerminalCaret
   onCaretChange: Dispatch<SetStateAction<TerminalCaret>>
 }
@@ -24,18 +23,17 @@ export function TerminalPrompt({
   active,
   session,
   inputRef,
-  nativeInput,
   caret,
   onCaretChange,
 }: TerminalPromptProps) {
   const [focused, setFocused] = useState(false)
 
   const resetCaret = () => {
-    if (!nativeInput) onCaretChange({ position: 0, scroll: 0, selected: false })
+    onCaretChange({ position: 0, scroll: 0, selected: false })
   }
 
   const moveCaret = (position: number) => {
-    if (!nativeInput) onCaretChange({ position, scroll: 0, selected: false })
+    onCaretChange({ position, scroll: 0, selected: false })
     requestAnimationFrame(() => {
       inputRef.current?.setSelectionRange(position, position)
     })
@@ -123,7 +121,6 @@ export function TerminalPrompt({
             onChange={(event) => {
               const input = event.target
               session.editInput(input.value)
-              if (nativeInput) return
               onCaretChange({
                 position: input.selectionStart ?? input.value.length,
                 scroll: input.scrollLeft,
@@ -144,12 +141,10 @@ export function TerminalPrompt({
             }}
             onKeyDown={onKeyDown}
             onScroll={(event) => {
-              if (nativeInput) return
               const scroll = event.currentTarget.scrollLeft
               onCaretChange((previous) => ({ ...previous, scroll }))
             }}
             onSelect={(event) => {
-              if (nativeInput) return
               const input = event.currentTarget
               const syncCaret = () => {
                 const position = input.selectionStart ?? 0
@@ -180,7 +175,7 @@ export function TerminalPrompt({
             type="text"
             value={session.input}
           />
-          {!nativeInput && !caret.selected && (
+          {!caret.selected && (
             <span
               aria-hidden
               className="terminal-caret-track"

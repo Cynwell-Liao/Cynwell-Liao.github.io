@@ -6,7 +6,6 @@ import { cn } from '@shared/lib/cn'
 
 import { getTerminalToneClass } from '../model/terminalTheme'
 import { useTerminalSession } from '../model/useTerminalSession'
-import { useTerminalViewport } from '../model/useTerminalViewport'
 import { useTerminalWindow } from '../model/useTerminalWindow'
 
 import { TerminalPrompt } from './TerminalPrompt'
@@ -20,7 +19,6 @@ import './TerminalWindow.css'
 export function TerminalWindow(props: TerminalWindowProps) {
   const {
     theme,
-    reservedTop = 0,
     onClose,
     activationRequest = 0,
     onMinimizedChange,
@@ -28,8 +26,6 @@ export function TerminalWindow(props: TerminalWindowProps) {
   } = props
   const reducedMotion = useReducedMotion()
   const session = useTerminalSession(props)
-  const { isMobile, touchCapable, viewport } = useTerminalViewport()
-  const nativeInput = isMobile || touchCapable
   const {
     mode,
     bounds,
@@ -39,13 +35,10 @@ export function TerminalWindow(props: TerminalWindowProps) {
     startDrag,
     startResize,
     resizeBy,
-  } = useTerminalWindow(touchCapable, reservedTop)
-  const windowMode = isMobile ? 'windowed' : mode
+  } = useTerminalWindow()
   const dialogRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const screenRef = useRef<HTMLDivElement>(null)
-  const outputRef = useRef<HTMLDivElement>(null)
-  const scrollbackRef = nativeInput ? outputRef : screenRef
   const restoreRef = useRef<HTMLButtonElement>(null)
   const [minimized, setMinimized] = useState(false)
   const [hasMinimized, setHasMinimized] = useState(false)
@@ -78,14 +71,12 @@ export function TerminalWindow(props: TerminalWindowProps) {
       return
     }
     const input = inputRef.current
-    // Touch users choose when to open the keyboard by tapping the prompt.
-    const focusTarget = nativeInput ? dialogRef.current : input
-    if (input !== document.activeElement) focusTarget?.focus({ preventScroll: true })
+    if (input !== document.activeElement) input?.focus({ preventScroll: true })
     const savedView = minimizedView.current
     if (input && savedView) {
       const restoreScrollback = () => {
-        if (scrollbackRef.current) {
-          scrollbackRef.current.scrollTop = savedView.outputScroll
+        if (screenRef.current) {
+          screenRef.current.scrollTop = savedView.outputScroll
         }
       }
       const restoredValue = input.value
@@ -118,17 +109,17 @@ export function TerminalWindow(props: TerminalWindowProps) {
       }
     }
     return undefined
-  }, [minimized, handledActivation, nativeInput, scrollbackRef])
+  }, [minimized, handledActivation])
 
   useEffect(() => {
-    onFullscreenChange?.(windowMode === 'fullscreen' && !minimized)
-  }, [windowMode, minimized, onFullscreenChange])
+    onFullscreenChange?.(mode === 'fullscreen' && !minimized)
+  }, [mode, minimized, onFullscreenChange])
 
   useEffect(() => {
-    if (scrollbackRef.current) {
-      scrollbackRef.current.scrollTop = scrollbackRef.current.scrollHeight
+    if (screenRef.current) {
+      screenRef.current.scrollTop = screenRef.current.scrollHeight
     }
-  }, [session.lines, scrollbackRef])
+  }, [session.lines])
 
   useEffect(() => {
     const updateActive = (event: globalThis.PointerEvent) => {
@@ -154,8 +145,7 @@ export function TerminalWindow(props: TerminalWindowProps) {
   }, [])
 
   const focusWindow = () => {
-    const target = nativeInput ? dialogRef.current : inputRef.current
-    target?.focus({ preventScroll: true })
+    inputRef.current?.focus({ preventScroll: true })
   }
 
   const expand = () => {
@@ -171,7 +161,7 @@ export function TerminalWindow(props: TerminalWindowProps) {
         selectionEnd: input.selectionEnd ?? 0,
         selectionDirection: input.selectionDirection ?? 'none',
         inputScroll: input.scrollLeft,
-        outputScroll: scrollbackRef.current?.scrollTop ?? 0,
+        outputScroll: screenRef.current?.scrollTop ?? 0,
       }
     }
     setMinimized(true)
@@ -188,54 +178,8 @@ export function TerminalWindow(props: TerminalWindowProps) {
     y: window.innerHeight - 48 - (bounds.y + bounds.height / 2),
   }
 
-  const insetLeft = 'max(12px, env(safe-area-inset-left))'
-  const insetRight = 'max(12px, env(safe-area-inset-right))'
-  const insetTop = 'max(12px, env(safe-area-inset-top))'
-  const insetBottom = 'max(12px, env(safe-area-inset-bottom))'
-  const navbarClearance = reservedTop + 12
-  const compactTop = `max(${String(navbarClearance)}px, calc(${String(viewport.offsetTop)}px + ${insetTop}))`
-  const visibleBottom = viewport.offsetTop + viewport.height
-  const visibleTop = touchCapable
-    ? Math.max(viewport.offsetTop, navbarClearance)
-    : viewport.offsetTop
-  const layoutViewport = document.documentElement
-  const viewportConstrained =
-    (touchCapable && bounds.y < navbarClearance) ||
-    viewport.offsetLeft !== 0 ||
-    viewport.offsetTop !== 0 ||
-    viewport.width < layoutViewport.clientWidth ||
-    viewport.height < layoutViewport.clientHeight
-  // Clamp the rendered window without overwriting the user's desktop bounds.
-  const visibleWidth = Math.min(bounds.width, viewport.width)
-  const visibleHeight = Math.min(bounds.height, Math.max(1, visibleBottom - visibleTop))
-  const windowStyle = isMobile
-    ? {
-        left: `calc(${String(viewport.offsetLeft)}px + ${insetLeft})`,
-        top: compactTop,
-        width: `max(1px, calc(${String(viewport.width)}px - ${insetLeft} - ${insetRight}))`,
-        // Leave room for the title and prompt in landscape, then fit the result
-        // to the visible space above the keyboard.
-        height: `max(1px, min(max(128px, 50svh - max(${String(navbarClearance)}px, ${insetTop})), calc(${String(visibleBottom)}px - ${compactTop} - ${insetBottom})))`,
-      }
-    : viewportConstrained
-      ? {
-          left: Math.max(
-            viewport.offsetLeft,
-            Math.min(bounds.x, viewport.offsetLeft + viewport.width - visibleWidth)
-          ),
-          top: Math.max(visibleTop, Math.min(bounds.y, visibleBottom - visibleHeight)),
-          width: visibleWidth,
-          height: visibleHeight,
-        }
-      : { left: bounds.x, top: bounds.y, width: bounds.width, height: bounds.height }
-
   return (
-    <div
-      className="terminal-desktop"
-      data-mobile={isMobile}
-      data-native-input={nativeInput}
-      data-theme={theme}
-    >
+    <div className="terminal-desktop" data-theme={theme}>
       {minimized && !onMinimizedChange && (
         <motion.button
           animate={{ opacity: 1, y: 0 }}
@@ -265,20 +209,18 @@ export function TerminalWindow(props: TerminalWindowProps) {
             aria-label="Terminal"
             className={cn(
               'terminal-window',
-              windowMode === 'fullscreen' && 'terminal-window--fullscreen'
+              mode === 'fullscreen' && 'terminal-window--fullscreen'
             )}
             data-active={active}
             data-theme={theme}
-            data-window-mode={windowMode}
-            exit={reducedMotion || isMobile ? { opacity: 0 } : dockTransform}
+            data-window-mode={mode}
+            exit={reducedMotion ? { opacity: 0 } : dockTransform}
             initial={
               reducedMotion
                 ? false
-                : isMobile
-                  ? { opacity: 0 }
-                  : hasMinimized
-                    ? dockTransform
-                    : { opacity: 0, scale: 0.97 }
+                : hasMinimized
+                  ? dockTransform
+                  : { opacity: 0, scale: 0.97 }
             }
             key="terminal-window"
             onBlurCapture={(event) => {
@@ -288,10 +230,10 @@ export function TerminalWindow(props: TerminalWindowProps) {
               setActive(true)
             }}
             onKeyDown={(event) => {
-              if (event.key === 'Escape' && windowMode !== 'windowed') {
+              if (event.key === 'Escape' && mode !== 'windowed') {
                 event.preventDefault()
                 event.stopPropagation()
-                if (windowMode === 'fullscreen') toggleExpanded()
+                if (mode === 'fullscreen') toggleExpanded()
                 else restoreWindowed()
                 focusWindow()
               } else if (event.metaKey && event.key.toLowerCase() === 'm') {
@@ -302,7 +244,10 @@ export function TerminalWindow(props: TerminalWindowProps) {
             ref={dialogRef}
             role="dialog"
             style={{
-              ...windowStyle,
+              left: bounds.x,
+              top: bounds.y,
+              width: bounds.width,
+              height: bounds.height,
               transformOrigin: 'center',
             }}
             tabIndex={-1}
@@ -315,18 +260,17 @@ export function TerminalWindow(props: TerminalWindowProps) {
               className="terminal-titlebar"
               data-testid="terminal-titlebar"
               onDoubleClick={() => {
-                if (isMobile) return
                 toggleZoom()
                 focusWindow()
               }}
-              onPointerDown={isMobile ? undefined : startDrag}
+              onPointerDown={startDrag}
             >
               <div className="terminal-controls-position">
                 <TerminalWindowControls
-                  expanded={windowMode === 'fullscreen'}
+                  expanded={mode === 'fullscreen'}
                   onClose={onClose}
                   onMinimize={minimize}
-                  onToggleExpanded={isMobile ? undefined : expand}
+                  onToggleExpanded={expand}
                 />
               </div>
               <span className="terminal-title">
@@ -348,12 +292,7 @@ export function TerminalWindow(props: TerminalWindowProps) {
               }}
               ref={screenRef}
             >
-              <div
-                aria-label="Terminal output"
-                className="terminal-output"
-                ref={outputRef}
-                role="log"
-              >
+              <div aria-label="Terminal output" className="terminal-output" role="log">
                 {session.lines.map((line, index) => (
                   <div
                     className={cn(
@@ -381,12 +320,11 @@ export function TerminalWindow(props: TerminalWindowProps) {
                 active={active}
                 caret={caret}
                 inputRef={inputRef}
-                nativeInput={nativeInput}
                 onCaretChange={setCaret}
                 session={session}
               />
             </div>
-            {mode === 'windowed' && !isMobile && (
+            {mode === 'windowed' && (
               <button
                 aria-label="Resize terminal"
                 className="terminal-resize-handle"

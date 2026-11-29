@@ -27,7 +27,6 @@ export interface TerminalContent {
 
 export interface TerminalWindowProps extends TerminalContent {
   theme: ThemeMode
-  reservedTop?: number
   onClose: () => void
   onToggleTheme: () => void
   onSetTheme?: (theme: ThemeMode) => void

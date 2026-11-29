@@ -1,5 +1,5 @@
 import { domAnimation, LazyMotion, MotionConfig } from 'framer-motion'
-import { useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useState } from 'react'
 
 import { education, navLinks, profile, projects, skillCategories } from '@content'
 import { AboutSection } from '@features/about'
@@ -20,21 +20,6 @@ function App() {
   const [terminalMinimized, setTerminalMinimized] = useState(false)
   const [terminalFullscreen, setTerminalFullscreen] = useState(false)
   const [terminalActivation, setTerminalActivation] = useState(0)
-  const navbarRef = useRef<HTMLElement>(null)
-  const [navbarHeight, setNavbarHeight] = useState(0)
-  useLayoutEffect(() => {
-    const navbar = navbarRef.current
-    if (!navbar) return
-    const measure = () => {
-      setNavbarHeight(navbar.offsetHeight)
-    }
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(navbar)
-    return () => {
-      observer.disconnect()
-    }
-  }, [])
   const activateTerminal = useCallback(() => {
     setTerminalMinimized(false)
     setTerminalActivation((current) => current + 1)
@@ -74,7 +59,6 @@ function App() {
             brandName={profile.brandName}
             links={navLinks}
             onToggleTheme={toggleTheme}
-            ref={navbarRef}
             theme={theme}
           />
           <main id="main-content" tabIndex={-1}>
@@ -132,7 +116,6 @@ function App() {
               onFullscreenChange={setTerminalFullscreen}
               onToggleTheme={toggleTheme}
               profile={profile}
-              reservedTop={navbarHeight}
               projects={projects}
               skillCategories={skillCategories}
               theme={theme}

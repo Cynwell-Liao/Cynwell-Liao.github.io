@@ -434,79 +434,21 @@
   }
 }
 
-/* Touch layout: scroll the transcript without moving the prompt or page. */
-.terminal-desktop[data-mobile='true'] {
-  /* The Dock must not cover the prompt in short landscape viewports. */
-  z-index: 80;
-}
+@media (any-pointer: coarse), (pointer: coarse) {
+  /* Keep Safari from zooming a small text field on focus. Match the metrics
+     of the input and its custom caret without scaling either one. */
+  .terminal-input-surface {
+    font-size: max(16px, 1rem);
+    line-height: max(24px, 1.25em);
+  }
 
-.terminal-desktop[data-mobile='true'] .terminal-window {
-  touch-action: manipulation;
-}
+  .terminal-input {
+    height: 1lh;
+  }
 
-.terminal-desktop[data-mobile='true'] .terminal-titlebar {
-  flex-basis: 48px;
-  touch-action: manipulation;
-}
-
-.terminal-desktop[data-mobile='true'] .terminal-controls-position {
-  left: 8px;
-  height: 44px;
-}
-
-.terminal-desktop[data-mobile='true'] .terminal-window-controls {
-  width: 72px;
-  height: 44px;
-}
-
-.terminal-desktop[data-mobile='true'] .terminal-window-control {
-  /* Keep the native horizontal rhythm with a taller touch target. */
-  width: 24px;
-  height: 44px;
-}
-
-.terminal-desktop[data-mobile='true'] .terminal-title {
-  max-width: calc(100% - 104px);
-  margin-left: 80px;
-  font-size: 11px;
-}
-
-.terminal-desktop[data-mobile='true'] .terminal-proxy-icon {
-  display: none;
-}
-
-.terminal-desktop[data-native-input='true'] .terminal-screen {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  padding: 0;
-}
-
-.terminal-desktop[data-native-input='true'] .terminal-output {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  padding: 8px 10px;
-  overscroll-behavior: none;
-}
-
-.terminal-desktop[data-native-input='true'] .terminal-output:focus-visible {
-  outline: 2px solid #007aff;
-  outline-offset: -2px;
-}
-
-.terminal-desktop[data-native-input='true'] .terminal-command {
-  flex-shrink: 0;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 10px;
-  border-top: 1px solid var(--terminal-divider);
-}
-
-.terminal-desktop[data-native-input='true'] .terminal-input {
-  height: 44px;
-  padding-right: 0;
-  font-size: max(16px, 1rem);
-  line-height: normal;
-  caret-color: auto;
+  .terminal-link {
+    display: inline-block;
+    max-width: 100%;
+    min-height: 24px;
+  }
 }

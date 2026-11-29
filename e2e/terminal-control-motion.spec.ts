@@ -265,40 +265,6 @@ test('keyboard presses animate and interrupted hover or pointer presses reset wi
   }
 })
 
-test('tapping the locked size control leaves the mobile terminal window unchanged @mobile', async ({
-  page,
-}) => {
-  const viewport = page.viewportSize()
-  if (!viewport) throw new Error('Mobile viewport is unavailable')
-  await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'light' })
-  await page.setViewportSize({ width: 1280, height: 800 })
-  await page.goto('/')
-  await page
-    .getByRole('navigation', { name: 'Application Dock' })
-    .getByRole('button', { name: 'Terminal', exact: true })
-    .tap()
-  await expect(page.getByRole('dialog', { name: 'Terminal' })).toBeFocused()
-  await page.setViewportSize(viewport)
-  const dialog = page.getByRole('dialog', { name: 'Terminal' })
-  await expect(dialog).toHaveAttribute('data-window-mode', 'windowed')
-  const control = page.getByRole('button', { name: 'Window size locked' })
-  await expect(control).toBeDisabled()
-  await expect(control.locator('.terminal-window-control-dot')).toHaveCSS(
-    'background-color',
-    'rgb(176, 176, 176)'
-  )
-  await control.tap({ force: true })
-  await expect(control).toHaveAttribute('data-pressed', 'false')
-  await expect(dialog).toHaveAttribute('data-window-mode', 'windowed')
-  await expect(page.getByRole('menu')).toHaveCount(0)
-  for (const glyph of await page.locator('.terminal-window-control__glyph').all()) {
-    await expect(glyph).toHaveCSS('opacity', '0')
-  }
-  for (const dot of await page.locator('.terminal-window-control-dot').all()) {
-    expect((await dot.boundingBox())?.width).toBeCloseTo(12, 1)
-  }
-})
-
 test('a mouse-like pointer reveals traffic-light glyphs when the device reports no hover @mobile', async ({
   page,
 }) => {

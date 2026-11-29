@@ -327,7 +327,7 @@ test('an open terminal remains usable when the viewport becomes narrow @mobile',
     .click()
   const dialog = page.getByRole('dialog', { name: 'Terminal' })
   const input = page.getByRole('textbox', { name: 'Terminal command input' })
-  await expect(dialog).toBeFocused()
+  await expect(input).toBeFocused()
   await page.setViewportSize(mobileViewport)
 
   await expect
@@ -350,9 +350,9 @@ test('an open terminal remains usable when the viewport becomes narrow @mobile',
   await expect(input).toBeInViewport()
   await expect(page.getByRole('button', { name: 'Close terminal' })).toBeInViewport()
   await expect(page.getByRole('button', { name: 'Minimize terminal' })).toBeInViewport()
-  const sizeControl = page.getByRole('button', { name: 'Window size locked' })
+  const sizeControl = page.getByRole('button', { name: 'Enter full screen' })
   await expect(sizeControl).toBeInViewport()
-  await expect(sizeControl).toBeDisabled()
+  await expect(sizeControl).toBeEnabled()
 })
 
 test('the green button never opens an arrangement menu and directly toggles full screen @desktop', async ({
