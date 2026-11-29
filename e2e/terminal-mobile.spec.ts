@@ -189,8 +189,11 @@ test('mobile terminal fits keyboard viewport changes and leaves pinch zoom to th
   const dialog = page.getByRole('dialog', { name: 'Terminal' })
   const input = page.getByRole('textbox', { name: 'Terminal command input' })
   const originalBounds = await dialog.boundingBox()
+  const navbar = await page.getByRole('banner').boundingBox()
   expect(originalBounds).not.toBeNull()
-  if (originalBounds) {
+  expect(navbar).not.toBeNull()
+  if (originalBounds && navbar) {
+    expect(originalBounds.y).toBeGreaterThanOrEqual(navbar.y + navbar.height)
     expect(originalBounds.x + originalBounds.width).toBeLessThanOrEqual(
       viewportSize.width
     )
@@ -218,7 +221,13 @@ test('mobile terminal fits keyboard viewport changes and leaves pinch zoom to th
   await expect
     .poll(async () => {
       const bounds = await dialog.boundingBox()
-      return Boolean(bounds && bounds.y >= 75 && bounds.y + bounds.height <= 375)
+      const header = await page.getByRole('banner').boundingBox()
+      return Boolean(
+        bounds &&
+        header &&
+        bounds.y >= Math.max(75, header.y + header.height) &&
+        bounds.y + bounds.height <= 375
+      )
     })
     .toBe(true)
   for (const element of [input, page.getByRole('button', { name: 'Close terminal' })]) {
@@ -278,8 +287,11 @@ test('wide touch layout keeps desktop controls and fits the native prompt above 
   await expect(input).toHaveCSS('font-size', '16px')
   await expect(dialog.locator('.terminal-cursor')).toHaveCount(0)
   const originalBounds = await dialog.boundingBox()
+  const navbar = await page.getByRole('banner').boundingBox()
   expect(originalBounds).not.toBeNull()
-  if (originalBounds) {
+  expect(navbar).not.toBeNull()
+  if (originalBounds && navbar) {
+    expect(originalBounds.y).toBeGreaterThanOrEqual(navbar.y + navbar.height)
     expect(originalBounds.y + originalBounds.height).toBeLessThanOrEqual(
       viewportSize.height / 2
     )
@@ -313,6 +325,16 @@ test('wide touch layout keeps desktop controls and fits the native prompt above 
   await expect(dialog.getByRole('log')).toContainText('~ % pwd')
   await input.press('ArrowUp')
   await expect(input).toHaveValue('pwd')
+
+  await dialog.getByRole('button', { name: 'Enter full screen' }).tap()
+  await expect(dialog).toHaveAttribute('data-window-mode', 'fullscreen')
+  await expect
+    .poll(async () => {
+      const bounds = await dialog.boundingBox()
+      const header = await page.getByRole('banner').boundingBox()
+      return Boolean(bounds && header && bounds.y >= header.y + header.height)
+    })
+    .toBe(true)
 })
 
 test('mobile terminal keeps its prompt and controls usable in narrow portrait and landscape @mobile', async ({
@@ -329,13 +351,19 @@ test('mobile terminal keeps its prompt and controls usable in narrow portrait an
     await page.setViewportSize(viewport)
     await expect(dialog).toHaveAttribute('data-window-mode', 'windowed')
     await expect
-      .poll(() => dialog.boundingBox())
-      .toEqual({
-        x: 12,
-        y: 12,
-        width: viewport.width - 24,
-        height: viewport.height / 2 - 12,
+      .poll(async () => {
+        const bounds = await dialog.boundingBox()
+        const navbar = await page.getByRole('banner').boundingBox()
+        return Boolean(
+          bounds &&
+          navbar &&
+          bounds.x === 12 &&
+          bounds.y >= navbar.y + navbar.height &&
+          bounds.width === viewport.width - 24 &&
+          bounds.height === Math.max(128, viewport.height / 2 - bounds.y)
+        )
       })
+      .toBe(true)
     await expect(input).toBeInViewport()
     await expect(input).toHaveValue('orientation draft')
     await expect(page.getByRole('button', { name: 'Close terminal' })).toBeInViewport()

@@ -20,6 +20,7 @@ import './TerminalWindow.css'
 export function TerminalWindow(props: TerminalWindowProps) {
   const {
     theme,
+    reservedTop = 0,
     onClose,
     activationRequest = 0,
     onMinimizedChange,
@@ -38,7 +39,7 @@ export function TerminalWindow(props: TerminalWindowProps) {
     startDrag,
     startResize,
     resizeBy,
-  } = useTerminalWindow(touchCapable)
+  } = useTerminalWindow(touchCapable, reservedTop)
   const windowMode = isMobile ? 'windowed' : mode
   const dialogRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -191,23 +192,30 @@ export function TerminalWindow(props: TerminalWindowProps) {
   const insetRight = 'max(12px, env(safe-area-inset-right))'
   const insetTop = 'max(12px, env(safe-area-inset-top))'
   const insetBottom = 'max(12px, env(safe-area-inset-bottom))'
+  const navbarClearance = reservedTop + 12
+  const compactTop = `max(${String(navbarClearance)}px, calc(${String(viewport.offsetTop)}px + ${insetTop}))`
+  const visibleBottom = viewport.offsetTop + viewport.height
+  const visibleTop = touchCapable
+    ? Math.max(viewport.offsetTop, navbarClearance)
+    : viewport.offsetTop
   const layoutViewport = document.documentElement
   const viewportConstrained =
+    (touchCapable && bounds.y < navbarClearance) ||
     viewport.offsetLeft !== 0 ||
     viewport.offsetTop !== 0 ||
     viewport.width < layoutViewport.clientWidth ||
     viewport.height < layoutViewport.clientHeight
   // Clamp the rendered window without overwriting the user's desktop bounds.
   const visibleWidth = Math.min(bounds.width, viewport.width)
-  const visibleHeight = Math.min(bounds.height, viewport.height)
+  const visibleHeight = Math.min(bounds.height, Math.max(1, visibleBottom - visibleTop))
   const windowStyle = isMobile
     ? {
         left: `calc(${String(viewport.offsetLeft)}px + ${insetLeft})`,
-        top: `calc(${String(viewport.offsetTop)}px + ${insetTop})`,
+        top: compactTop,
         width: `max(1px, calc(${String(viewport.width)}px - ${insetLeft} - ${insetRight}))`,
-        // The small viewport keeps the preferred height steady as browser chrome
-        // moves. The visual viewport can still constrain it above the keyboard.
-        height: `max(1px, min(calc(50svh - ${insetTop}), calc(${String(viewport.height)}px - ${insetTop} - ${insetBottom})))`,
+        // Leave room for the title and prompt in landscape, then fit the result
+        // to the visible space above the keyboard.
+        height: `max(1px, min(max(128px, 50svh - max(${String(navbarClearance)}px, ${insetTop})), calc(${String(visibleBottom)}px - ${compactTop} - ${insetBottom})))`,
       }
     : viewportConstrained
       ? {
@@ -215,10 +223,7 @@ export function TerminalWindow(props: TerminalWindowProps) {
             viewport.offsetLeft,
             Math.min(bounds.x, viewport.offsetLeft + viewport.width - visibleWidth)
           ),
-          top: Math.max(
-            viewport.offsetTop,
-            Math.min(bounds.y, viewport.offsetTop + viewport.height - visibleHeight)
-          ),
+          top: Math.max(visibleTop, Math.min(bounds.y, visibleBottom - visibleHeight)),
           width: visibleWidth,
           height: visibleHeight,
         }

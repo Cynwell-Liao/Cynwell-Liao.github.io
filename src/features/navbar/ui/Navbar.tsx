@@ -10,15 +10,17 @@ import type { ThemeMode } from '@shared/types/common'
 import { SectionNavigation } from './SectionNavigation'
 
 import type { NavLink } from '../model/nav.types'
+import type { Ref } from 'react'
 
 interface NavbarProps {
   brandName: string
   links: readonly NavLink[]
   theme: ThemeMode
   onToggleTheme: () => void
+  ref?: Ref<HTMLElement>
 }
 
-export function Navbar({ brandName, links, theme, onToggleTheme }: NavbarProps) {
+export function Navbar({ brandName, links, theme, onToggleTheme, ref }: NavbarProps) {
   const { scrollY } = useScroll()
   const { pointerActive, pointerFeedbackHandlers } = usePointerFeedback()
   const [isScrolled, setIsScrolled] = useState(() => scrollY.get() > 50)
@@ -34,6 +36,7 @@ export function Navbar({ brandName, links, theme, onToggleTheme }: NavbarProps) 
     <m.header
       className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center px-4 pt-6"
       initial={{ y: -100 }}
+      ref={ref}
       animate={{ y: 0 }}
       transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
     >
