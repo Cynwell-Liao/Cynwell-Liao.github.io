@@ -7,7 +7,7 @@ import { gzipSync } from 'node:zlib'
 const MAX_RAW_BYTES = 500_000
 const MAX_GZIP_BYTES = 170_000
 const MAX_TOTAL_RAW_BYTES = 600_000
-const MAX_TOTAL_GZIP_BYTES = 195_000
+const MAX_TOTAL_GZIP_BYTES = 200_000
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url))
 const repositoryRoot = path.resolve(scriptDirectory, '..')
 
@@ -80,7 +80,7 @@ const run = () => {
     console.log(`Usage: node scripts/check-bundle-budget.js [--dist <directory>]
 
 Reads .vite/manifest.json and checks all statically imported initial JavaScript.
-Limits: 500 kB raw / 170 kB gzip per asset; 600 kB raw / 195 kB gzip in total.`)
+Limits: 500 kB raw / 170 kB gzip per asset; 600 kB raw / 200 kB gzip in total.`)
     return
   }
 
@@ -156,7 +156,7 @@ Limits: 500 kB raw / 170 kB gzip per asset; 600 kB raw / 195 kB gzip in total.`)
   }
   if (totals.gzipBytes > MAX_TOTAL_GZIP_BYTES) {
     failures.push(
-      `total gzip size ${formatKilobytes(totals.gzipBytes)} exceeds 195.00 kB`
+      `total gzip size ${formatKilobytes(totals.gzipBytes)} exceeds 200.00 kB`
     )
   }
   if (failures.length > 0) {

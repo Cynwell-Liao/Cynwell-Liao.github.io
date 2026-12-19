@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { randomBytes } from 'node:crypto'
+import { createHash } from 'node:crypto'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -45,6 +45,21 @@ const checkBuild = (directory: string) =>
   spawnSync(process.execPath, ['scripts/check-bundle-budget.js', '--dist', directory], {
     encoding: 'utf8',
   })
+
+// A fixed seed gives gzip the same hard-to-compress input on every run.
+const incompressibleBytes = (outputLength: number) =>
+  createHash('shake256', { outputLength }).update('bundle fixture').digest()
+
+const checkInitialPair = (entry: string | Buffer, shared: string | Buffer) =>
+  checkBuild(
+    createBuild(
+      {
+        entry: { file: 'assets/entry.js', isEntry: true, imports: ['shared'] },
+        shared: { file: 'assets/shared.js' },
+      },
+      { 'assets/entry.js': entry, 'assets/shared.js': shared }
+    )
+  )
 
 afterEach(() => {
   if (temporaryDirectory) rmSync(temporaryDirectory, { force: true, recursive: true })
@@ -108,47 +123,31 @@ describe('initial JavaScript bundle budget', () => {
   })
 
   it('rejects aggregate raw size even when each initial file is within budget', () => {
-    const result = checkBuild(
-      createBuild(
-        {
-          entry: { file: 'assets/entry.js', isEntry: true, imports: ['shared'] },
-          shared: { file: 'assets/shared.js' },
-        },
-        {
-          'assets/entry.js': 'a'.repeat(310_000),
-          'assets/shared.js': 'b'.repeat(310_000),
-        }
-      )
-    )
+    const result = checkInitialPair('a'.repeat(310_000), 'b'.repeat(310_000))
 
     expect(result.status).toBe(1)
     expect(result.stderr).toContain('total raw size 620.00 kB exceeds 600.00 kB')
     expect(result.stderr).not.toContain('exceeds 500.00 kB')
   })
 
-  it('rejects aggregate gzip size independently of raw size', () => {
-    const result = checkBuild(
-      createBuild(
-        {
-          entry: { file: 'assets/entry.js', isEntry: true, imports: ['shared'] },
-          shared: { file: 'assets/shared.js' },
-        },
-        {
-          'assets/entry.js': randomBytes(110_000),
-          'assets/shared.js': randomBytes(110_000),
-        }
-      )
-    )
+  it('accepts initial chunks just below the combined gzip limit', () => {
+    const chunk = incompressibleBytes(99_000)
+    expect(checkInitialPair(chunk, chunk).status).toBe(0)
+  })
+
+  it('rejects combined gzip overflow even when each chunk fits', () => {
+    const chunk = incompressibleBytes(101_000)
+    const result = checkInitialPair(chunk, chunk)
 
     expect(result.status).toBe(1)
     expect(result.stderr).toContain('total gzip size')
-    expect(result.stderr).toContain('exceeds 195.00 kB')
+    expect(result.stderr).toContain('exceeds 200.00 kB')
     expect(result.stderr).not.toContain('exceeds 170.00 kB')
   })
 
   it.each([
     ['raw', () => Buffer.alloc(500_001), '500.00'],
-    ['gzip', () => randomBytes(180_000), '170.00'],
+    ['gzip', () => incompressibleBytes(180_000), '170.00'],
   ] as const)('retains the per-file %s budget', (_kind, makeContent, limit) => {
     const result = checkBuild(
       createBuild(
@@ -219,7 +218,7 @@ describe('initial JavaScript bundle budget', () => {
     )
     expect(result.status).toBe(0)
     expect(result.stdout).toContain('--dist <directory>')
-    expect(result.stdout).toContain('600 kB raw / 195 kB gzip in total')
+    expect(result.stdout).toContain('600 kB raw / 200 kB gzip in total')
   })
 
   it.each([

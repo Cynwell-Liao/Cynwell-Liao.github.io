@@ -59,7 +59,7 @@
         "name": "GPT",
         "note": "OpenAI models & APIs",
         "icon": "openai",
-        "color": "#10A37F"
+        "color": "#000000"
       },
       {
         "name": "Claude",
@@ -173,6 +173,12 @@
         "color": "#092E20"
       },
       {
+        "name": "FastAPI",
+        "note": "Python API framework",
+        "icon": "fastapi",
+        "color": "#009688"
+      },
+      {
         "name": "Node.js",
         "note": "JavaScript runtime",
         "icon": "nodejs",
@@ -204,8 +210,8 @@
       {
         "name": "LangSmith",
         "note": "LLM tracing & evaluation",
-        "icon": "langchain",
-        "color": "#7FC8FF"
+        "icon": "langsmith",
+        "color": "#030710"
       },
       {
         "name": "OpenTelemetry",

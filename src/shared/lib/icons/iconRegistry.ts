@@ -1,3 +1,4 @@
+import { BsOpenai } from 'react-icons/bs'
 import { DiMsqlServer } from 'react-icons/di'
 import { FaAws, FaDatabase, FaDocker, FaJava } from 'react-icons/fa'
 import {
@@ -7,8 +8,10 @@ import {
   SiDocker,
   SiDotnet,
   SiElasticsearch,
+  SiFastapi,
   SiFirebase,
   SiFlask,
+  SiGo,
   SiGooglecloud,
   SiGooglegemini,
   SiGrafana,
@@ -18,6 +21,7 @@ import {
   SiJavascript,
   SiKubernetes,
   SiLangchain,
+  SiLangchaincorporate,
   SiMongodb,
   SiMysql,
   SiNextdotjs,
@@ -36,7 +40,7 @@ import {
   SiTemporal,
   SiTypescript,
 } from 'react-icons/si'
-import { TbBrandCSharp, TbBrandGolang, TbBrandOpenai } from 'react-icons/tb'
+import { TbBrandCSharp } from 'react-icons/tb'
 import { VscAzure } from 'react-icons/vsc'
 
 import type { IconKey } from './iconKeys'
@@ -52,7 +56,7 @@ const iconRegistry = {
   // ── Languages ──
   java: FaJava,
   csharp: TbBrandCSharp,
-  go: TbBrandGolang,
+  go: SiGo,
   python: SiPython,
   typescript: SiTypescript,
   javascript: SiJavascript,
@@ -63,6 +67,7 @@ const iconRegistry = {
   springboot: SiSpringboot,
   dotnet: SiDotnet,
   django: SiDjango,
+  fastapi: SiFastapi,
   flask: SiFlask,
   temporal: SiTemporal,
   nodejs: SiNodedotjs,
@@ -73,12 +78,14 @@ const iconRegistry = {
   claude: SiClaude,
   gemini: SiGooglegemini,
   ollama: SiOllama,
-  openai: TbBrandOpenai,
+  openai: BsOpenai,
   langchain: SiLangchain,
   huggingface: SiHuggingface,
   pytorch: SiPytorch,
 
   // ── Observability ──
+  // LangSmith uses the corporate symbol, distinct from the LangChain framework.
+  langsmith: SiLangchaincorporate,
   opentelemetry: SiOpentelemetry,
   prometheus: SiPrometheus,
   grafana: SiGrafana,

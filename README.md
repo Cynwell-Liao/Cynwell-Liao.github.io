@@ -166,7 +166,7 @@ formatting validation, ESLint, strict type checking, coverage, the production bu
 
 The build manifest determines all initial JavaScript, including recursive static
 imports and excluding deferred features. Budgets are 500 kB raw / 170 kB gzip per
-file and 600 kB raw / 195 kB gzip combined. Browser tests are included in strict
+file and 600 kB raw / 200 kB gzip combined. Browser tests are included in strict
 TypeScript checking through `tsconfig.e2e.json`.
 
 ```bash

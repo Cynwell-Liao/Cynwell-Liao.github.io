@@ -6,7 +6,7 @@
     "duration": "2026",
     "achievements": ["Melbourne Plus Award issued by the University of Melbourne"],
     "logoUrl": "https://www.google.com/s2/favicons?sz=256&domain=unimelb.edu.au",
-    "color": "#001040"
+    "color": "#000F46"
   },
   {
     "institution": "Harvard University",
@@ -17,7 +17,7 @@
       "Engineering Exchange Scholarship issued by Faculty of Engineering and Information Technology (FEIT), University of Melbourne"
     ],
     "logoUrl": "https://www.google.com/s2/favicons?sz=256&domain=harvard.edu",
-    "color": "#A02030"
+    "color": "#A51C30"
   },
   {
     "institution": "Queensland University of Technology",
@@ -28,6 +28,6 @@
       "QUT Executive Deans' Commendation for Academic Excellence issued by Executive Dean, Faculty of Business and Law, QUT"
     ],
     "logoUrl": "https://www.google.com/s2/favicons?sz=256&domain=qut.edu.au",
-    "color": "#103050"
+    "color": "#00407A"
   }
 ]
