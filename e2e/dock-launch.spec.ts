@@ -50,16 +50,19 @@ const observeLaunch = async (launcher: Locator) => {
       }
     }
     const originalOpen = window.open.bind(window)
-    const recordNavigation = () => {
-      if (probe.opens.length === 0) {
-        const frame = readFrame()
-        probe.opens.push(frame)
-        probe.frames.push(frame)
-      }
+    const recordOpen = () => {
+      const frame = readFrame()
+      probe.opens.push(frame)
+      probe.frames.push(frame)
       probe.finished = true
     }
+    const recordNavigation = () => {
+      // A redirect may emit multiple navigation events for one destination.
+      if (probe.opens.length === 0) recordOpen()
+    }
     window.open = (url, target, features) => {
-      recordNavigation()
+      // Count every call, including duplicates blocked by the browser.
+      recordOpen()
       return originalOpen(url, target, features)
     }
     window.addEventListener(
@@ -75,6 +78,7 @@ const observeLaunch = async (launcher: Locator) => {
       'click',
       (event) => {
         startedAt = performance.now()
+        probe.frames.push(readFrame())
         queueMicrotask(() => {
           probe.defaultPrevented = event.defaultPrevented
         })
@@ -107,7 +111,7 @@ const expectCompletedLaunchAnimation = (frames: LaunchFrame[]) => {
     frames.some((frame) => frame.y < -15),
     `Sampled icon positions: ${samples}`
   ).toBe(true)
-  expect(frames.at(-1)?.y).toBeCloseTo(0, 1)
+  expect(frames.at(-1)?.y, `Sampled icon positions: ${samples}`).toBeCloseTo(0, 1)
   // Allow scheduling variance around 1.8 seconds while rejecting an early launch.
   expect(frames.at(-1)?.elapsed).toBeGreaterThanOrEqual(1600)
   expect(frames.at(-1)?.elapsed).toBeLessThan(4000)

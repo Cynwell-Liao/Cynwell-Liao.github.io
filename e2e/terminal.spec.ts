@@ -358,6 +358,7 @@ test('an open terminal remains usable when the viewport becomes narrow @mobile',
 test('the green button never opens an arrangement menu and directly toggles full screen @desktop', async ({
   page,
 }) => {
+  await page.clock.install()
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
   await page
@@ -368,8 +369,9 @@ test('the green button never opens an arrangement menu and directly toggles full
   const input = page.getByRole('textbox', { name: 'Terminal command input' })
   await input.fill('saved draft')
   const green = page.getByRole('button', { name: 'Enter full screen' })
+  // Advance past the former hover-menu delay without sleeping in real time.
   await green.hover()
-  await page.waitForTimeout(550)
+  await page.clock.runFor(600)
   await expect(page.getByRole('menu')).toHaveCount(0)
   await expect(green).not.toHaveAttribute('aria-haspopup')
 

@@ -1,9 +1,8 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
 import { createNavLink } from '../../../test/factories/portfolio'
-import { setMockScrollY } from '../../../test/setup'
 
 import { Navbar } from './Navbar'
 
@@ -25,15 +24,13 @@ const renderNavbar = (overrides: Partial<Parameters<typeof Navbar>[0]> = {}) =>
 
 describe('Navbar', () => {
   it('renders a clearly named home link with a decorative brand image', () => {
-    const { container } = renderNavbar()
+    renderNavbar()
 
     const homeLink = screen.getByRole('link', { name: 'Example Engineer home' })
-    const logo = container.querySelector('img')
+    const logo = within(homeLink).getByAltText('')
 
     expect(homeLink).toHaveAttribute('href', '#home')
-    expect(within(homeLink).getByTestId('navbar-brand')).toHaveTextContent(
-      'Example Engineer'
-    )
+    expect(homeLink).toHaveTextContent('Example Engineer')
     expect(logo).toHaveAttribute('alt', '')
     expect(logo).toHaveAttribute('src', expect.stringContaining('favicon.ico'))
   })
@@ -84,36 +81,5 @@ describe('Navbar', () => {
     expect(
       screen.getByRole('button', { name: 'Switch to light mode' })
     ).toBeInTheDocument()
-  })
-
-  it('initializes and reacts to the shared scroll position', () => {
-    setMockScrollY(75)
-    const { unmount } = renderNavbar()
-    const getNavbarShell = () =>
-      screen.getByRole('link', { name: 'Example Engineer home' }).parentElement
-
-    expect(getNavbarShell()).toHaveClass('max-w-4xl')
-    expect(screen.getByRole('navigation')).toHaveClass('bg-transparent')
-    expect(screen.getByRole('navigation')).not.toHaveClass('backdrop-blur-xl')
-
-    unmount()
-    setMockScrollY(0)
-    renderNavbar()
-    expect(getNavbarShell()).toHaveClass('max-w-6xl')
-    expect(screen.getByRole('navigation')).toHaveClass('bg-transparent')
-    expect(screen.getByRole('navigation')).not.toHaveClass('backdrop-blur-xl')
-
-    act(() => {
-      setMockScrollY(100)
-    })
-    expect(getNavbarShell()).toHaveClass('max-w-4xl')
-    expect(screen.getByRole('navigation')).toHaveClass('bg-transparent')
-    expect(screen.getByRole('navigation')).not.toHaveClass('backdrop-blur-xl')
-
-    act(() => {
-      setMockScrollY(0)
-    })
-    expect(screen.getByRole('navigation')).toHaveClass('bg-transparent')
-    expect(screen.getByRole('navigation')).not.toHaveClass('backdrop-blur-xl')
   })
 })

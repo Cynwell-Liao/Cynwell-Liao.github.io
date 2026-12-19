@@ -1,11 +1,15 @@
 import { act, renderHook } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { usePointerFeedback } from './usePointerFeedback'
 
 import type { PointerEvent } from 'react'
 
 describe('usePointerFeedback', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('tracks mouse-like pointers and clears on blur', () => {
     const { result } = renderHook(() => usePointerFeedback())
 
@@ -59,7 +63,6 @@ describe('usePointerFeedback', () => {
       vi.advanceTimersByTime(1)
     })
     expect(result.current.pointerActive).toBe(false)
-    vi.useRealTimers()
   })
 
   it('ignores non-primary touch contact and clears active touch on cancellation', () => {
@@ -90,13 +93,13 @@ describe('usePointerFeedback', () => {
         pointerType: 'pen',
       } as PointerEvent<HTMLElement>)
     })
-    Object.defineProperty(document, 'hidden', { configurable: true, value: true })
+    expect(result.current.pointerHovered).toBe(true)
+    vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
 
     act(() => {
       document.dispatchEvent(new Event('visibilitychange'))
     })
 
     expect(result.current.pointerHovered).toBe(false)
-    Object.defineProperty(document, 'hidden', { configurable: true, value: false })
   })
 })

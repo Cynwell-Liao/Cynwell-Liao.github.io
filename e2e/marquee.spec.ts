@@ -303,6 +303,7 @@ test('rapid reverse traversal cancels page scrolling away from the focused badge
   await page.goto('/')
   const { badges, themeToggle } = marqueeElements(page)
   await themeToggle.focus()
+  await expect(badges.first()).toBeVisible()
   const count = await badges.count()
   for (let index = 0; index < count; index += 1) {
     const badge = badges.nth(index)

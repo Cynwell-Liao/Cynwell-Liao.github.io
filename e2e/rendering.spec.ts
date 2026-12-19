@@ -1,5 +1,17 @@
 import { expect, test } from './fixtures'
 
+import type { Page } from '@playwright/test'
+
+async function firstSkill(page: Page) {
+  const item = page.locator('#tech-stack').getByRole('listitem').first()
+  const title = item.locator('.brand-title')
+  const iconTile = item.locator('.tech-stack-tile')
+  const brandColor = await iconTile.evaluate((tile) => getComputedStyle(tile).color)
+  const restingColor = await title.evaluate((label) => getComputedStyle(label).color)
+  expect(restingColor).not.toBe(brandColor)
+  return { item, title, iconTile, brandColor, restingColor }
+}
+
 test('ambient backgrounds avoid blur filters and respect desktop motion preferences @desktop', async ({
   page,
 }) => {
@@ -46,43 +58,25 @@ test('ambient backgrounds avoid blur filters and respect desktop motion preferen
 test('tech-stack items apply their brand color on hover @desktop', async ({ page }) => {
   await page.goto('/')
 
-  const title = page.locator('#tech-stack').getByText('Docker', { exact: true })
-  const item = title.locator('..').locator('..')
-  const iconTile = item.locator('.tech-stack-tile')
+  const { title, iconTile, brandColor } = await firstSkill(page)
 
   await title.hover()
 
-  await expect(title).toHaveCSS('color', 'rgb(97, 114, 255)')
-  await expect(iconTile).toHaveCSS('border-color', 'rgb(97, 114, 255)')
+  await expect(title).toHaveCSS('color', brandColor)
+  await expect(iconTile).toHaveCSS('border-color', brandColor)
 })
 
 test('tech-stack items show temporary finger feedback on touch browsers @mobile', async ({
   page,
 }) => {
   await page.goto('/')
-  const title = page.locator('#tech-stack').getByText('Docker', { exact: true })
-  const item = title.locator('..').locator('..')
-  const iconTile = item.locator('.tech-stack-tile')
+  const { item, title, iconTile, brandColor, restingColor } = await firstSkill(page)
+  await item.dispatchEvent('pointerdown', { isPrimary: true, pointerType: 'touch' })
+  await expect(title).toHaveCSS('color', brandColor)
+  await expect(iconTile).toHaveCSS('border-color', brandColor)
 
-  await item.evaluate((element) => {
-    element.dispatchEvent(
-      new PointerEvent('pointerdown', {
-        bubbles: true,
-        isPrimary: true,
-        pointerType: 'touch',
-      })
-    )
-  })
-  await expect(item).toHaveAttribute('data-pointer-hover', 'true')
-  await expect(title).toHaveCSS('color', 'rgb(97, 114, 255)')
-  await expect(iconTile).toHaveCSS('border-color', 'rgb(97, 114, 255)')
-
-  await item.evaluate((element) => {
-    element.dispatchEvent(
-      new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch' })
-    )
-  })
-  await expect(item).toHaveAttribute('data-pointer-hover', 'false')
+  await item.dispatchEvent('pointerup', { pointerType: 'touch' })
+  await expect(title).toHaveCSS('color', restingColor)
 })
 
 test('brand tiles keep color feedback without scaling under reduced motion @desktop', async ({
@@ -91,14 +85,12 @@ test('brand tiles keep color feedback without scaling under reduced motion @desk
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'light' })
   await page.goto('/')
 
-  const title = page.locator('#tech-stack').getByText('Docker', { exact: true })
-  const item = title.locator('..').locator('..')
-  const iconTile = item.locator('.tech-stack-tile')
+  const { title, iconTile, brandColor } = await firstSkill(page)
 
   await title.hover()
 
-  await expect(title).toHaveCSS('color', 'rgb(97, 114, 255)')
-  await expect(iconTile).toHaveCSS('border-color', 'rgb(97, 114, 255)')
+  await expect(title).toHaveCSS('color', brandColor)
+  await expect(iconTile).toHaveCSS('border-color', brandColor)
   await expect(iconTile).toHaveCSS('transform', 'none')
 })
 

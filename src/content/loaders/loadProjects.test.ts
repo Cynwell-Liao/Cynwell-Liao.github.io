@@ -3,14 +3,10 @@ import { ZodError } from 'zod'
 
 import { getRequired } from '../../test/getRequired'
 
-import { parseProjects, projects } from './loadProjects'
+import { parseProjects } from './loadProjects'
 import { createValidProjects } from './testFixtures'
 
 describe('projects content', () => {
-  it('exports a validated readonly project collection', () => {
-    expect(projects.length).toBeGreaterThan(0)
-  })
-
   it('parses and trims a valid project fixture', () => {
     const input = createValidProjects()
     getRequired(input, 0, 'project fixture').title = '  Example Project  '

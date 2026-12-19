@@ -2,14 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import { getRequired } from '../../test/getRequired'
 
-import { education, parseEducation } from './loadEducation'
+import { parseEducation } from './loadEducation'
 import { createValidEducation } from './testFixtures'
 
 describe('education content', () => {
-  it('exports a validated readonly education collection', () => {
-    expect(education.length).toBeGreaterThan(0)
-  })
-
   it('parses a valid education fixture', () => {
     expect(parseEducation(createValidEducation())).toEqual(createValidEducation())
   })

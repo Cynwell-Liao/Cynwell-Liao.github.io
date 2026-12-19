@@ -158,11 +158,56 @@ git push origin vX.Y.Z
 gh release create vX.Y.Z --generate-notes
 ```
 
+## Writing tests
+
+Start with the failure a user or developer would notice. Name the test after
+the expected behavior. For a regression, reproduce the failure before fixing it.
+An internal refactor that preserves the behavior should leave the test passing.
+
+| What needs protection?                                       | Where to test it                                     | Example                                                                 |
+| ------------------------------------------------------------ | ---------------------------------------------------- | ----------------------------------------------------------------------- |
+| Parsing, transformations, limits, and error handling         | Vitest beside the module or in `config/` for tooling | Two valid chunks together exceed the gzip budget.                       |
+| Accessible names, keyboard input, focus, and component state | Vitest with React Testing Library                    | Escape cancels a terminal search and restores the draft.                |
+| Layout, computed styles, animation, and browser navigation   | Playwright in `e2e/*.spec.ts`                        | The header narrows on scroll and returns to its original width at home. |
+
+- **Choose representative cases.** Cover the normal path, meaningful boundaries,
+  and realistic failures. Extend an existing test when it already exercises the
+  behavior. Keep unrelated scenarios independent so one failure cannot hide another.
+- **Control the inputs.** Use small fixtures for valid and invalid content.
+  For example, supply a project with a URL to test its optional link. Routine
+  portfolio edits should not require updating expected names, counts, or colors.
+  The loaders already validate production JSON. See
+  [project loader tests](src/content/loaders/loadProjects.test.ts).
+- **Exercise the interface.** Prefer role and accessible name queries. Use
+  `userEvent.setup()` and await interactions. Reserve `fireEvent` for specific
+  events such as image errors or composition. Assert CSS classes, DOM structure,
+  or mock calls only when they form part of an explicit integration contract.
+- **Make failures reproducible.** Give each test its own state and deterministic
+  inputs. Restore timers, mocks, event listeners, and browser state even if an
+  assertion fails. When iterating over elements, first establish that the
+  expected elements exist so an empty collection cannot pass silently.
+- **Wait for observable outcomes.** Import `test` and `expect` from
+  [the browser fixtures](e2e/fixtures.ts) for network isolation and error reporting.
+  Use retrying assertions such as `await expect(input).toBeFocused()`. For time-based
+  behavior, control the clock before the code schedules work. Avoid fixed sleeps.
+  Keep real rendering checks in the browser.
+
+Before adding a test, identify a plausible defect that would make it fail.
+Coverage thresholds help locate gaps. Adding assertions solely to raise a
+percentage makes the suite harder to maintain.
+
+Further reading includes [Vitest on test design](https://vitest.dev/guide/learn/testing-in-practice),
+[Testing Library's principles](https://testing-library.com/docs/guiding-principles/),
+[user-event](https://testing-library.com/docs/user-event/intro/),
+[Playwright best practices](https://playwright.dev/docs/best-practices), and
+[Microsoft's unit testing guidance](https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-best-practices).
+
 ## Quality Commands
 
-`npm run check` is the authoritative local quality gate and mirrors CI. It runs
-formatting validation, ESLint, strict type checking, coverage, the production build
-(including the JavaScript bundle budget), and Playwright end-to-end tests.
+`npm run check` is the required local check before a release. It runs formatting
+validation, ESLint, strict type checking, Vitest with coverage, the production
+build with its JavaScript budget, and Playwright on desktop and mobile Chromium.
+CI also runs WebKit. Use `npm run check:all` for both browser engines locally.
 
 The build manifest determines all initial JavaScript, including recursive static
 imports and excluding deferred features. Budgets are 500 kB raw / 170 kB gzip per
@@ -174,19 +219,24 @@ TypeScript checking through `tsconfig.e2e.json`.
 npx playwright install chromium
 npm run check
 
-# Required pipeline plus the optional Safari/WebKit compatibility suite
+# Include the WebKit suite locally
+npx playwright install webkit
 npm run check:all
 
 # Individual stages for focused development
 npm run lint
 npm run typecheck
+npm test
 npm run test:coverage
 npm run build
 npm run test:e2e
+
+# Investigate order dependence. Reuse the seed to reproduce the order.
+npm test -- --sequence.shuffle --sequence.seed=142
 ```
 
-For Safari compatibility checks, run the same browser tests in desktop and mobile
-WebKit. This is an opt-in suite; `npm run check` and CI continue to use Chromium.
+To focus on Safari compatibility, run the browser tests in desktop and mobile
+WebKit after building the site.
 
 ```bash
 npx playwright install webkit
@@ -207,8 +257,8 @@ for the closest Safari coverage, and verify rendering on actual Safari and iOS
 devices when investigating platform-specific glitches. See
 [Playwright's WebKit documentation](https://playwright.dev/docs/browsers#webkit).
 
-Chromium-only capabilities, currently Windows forced-colours emulation, carry an
-explicit `@chromium-only` tag and are excluded by the WebKit configuration. Shared
+The WebKit configuration excludes tests tagged `@chromium-only`, currently
+forced-colours and reduced-transparency emulation. Shared
 behavior and rendering assertions run unchanged in both engines. Safari's native
 link Tab order still follows the operating system's Full Keyboard Access setting;
 WebKit tests normalize that unavailable preference while continuing to verify each

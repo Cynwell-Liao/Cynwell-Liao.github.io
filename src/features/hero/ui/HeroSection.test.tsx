@@ -21,12 +21,7 @@ describe('HeroSection', () => {
     expect(
       screen.queryByRole('heading', { name: profile.title })
     ).not.toBeInTheDocument()
-    expect(screen.queryByText('SYSTEMS ONLINE')).not.toBeInTheDocument()
-    expect(screen.getByText('v9.9.9')).toHaveClass(
-      'font-semibold',
-      'text-emerald-800',
-      'dark:text-emerald-300'
-    )
+    expect(screen.getByText('v9.9.9')).toBeVisible()
     expect(
       screen.getByRole('region', { name: profile.heroCertificationsHeading })
     ).toBeInTheDocument()

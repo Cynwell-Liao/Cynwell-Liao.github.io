@@ -21,7 +21,7 @@ describe('SectionHeading', () => {
     expect(screen.getByText('A deterministic section description.')).toBeInTheDocument()
   })
 
-  it('renders an optional colored title accent', () => {
+  it('includes the optional accent in the accessible heading name', () => {
     render(
       <SectionHeading
         description="A deterministic section description."
@@ -32,9 +32,6 @@ describe('SectionHeading', () => {
       />
     )
 
-    const accent = screen.getByText('product velocity.')
-
-    expect(accent).toHaveClass('bg-gradient-to-r')
     expect(
       screen.getByRole('heading', {
         level: 2,

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
 import { createProject } from '../../../test/factories/portfolio'
@@ -27,6 +28,8 @@ describe('ProjectsSection', () => {
     expect(
       within(article).getByRole('heading', { level: 3, name: 'Example Project' })
     ).toBeInTheDocument()
+    expect(within(article).getByRole('list')).toHaveTextContent('Validated behavior')
+    expect(within(article).getByText('TypeScript')).toBeVisible()
     expect(
       within(article).getByText('A deterministic project summary.')
     ).toBeInTheDocument()
@@ -47,30 +50,28 @@ describe('ProjectsSection', () => {
 
     const article = screen.getByRole('article')
     const heading = within(article).getByRole('heading', { level: 3, name: 'ParkPie' })
-    const logo = article.querySelector('img')
+    const logo = screen.getByAltText('')
 
     expect(heading).toBeInTheDocument()
     expect(logo).toHaveAttribute('src', 'https://example.com/project-logo.png')
     expect(article).toHaveStyle({
       '--brand-color': '#123ABC',
     })
-    expect(within(article).getByText('Validated behavior')).toBeInTheDocument()
-    expect(within(article).getByText('TypeScript')).toBeInTheDocument()
   })
 
   it('omits a project logo when no URL is configured', () => {
-    const { container } = render(
+    render(
       <ProjectsSection
         {...headingProps}
         projects={[createProject({ logoUrl: undefined })]}
       />
     )
 
-    expect(container.querySelector('img')).not.toBeInTheDocument()
+    expect(screen.queryByAltText('')).not.toBeInTheDocument()
   })
 
   it('uses the fallback brand color and hides a logo after loading fails', () => {
-    const { container } = render(
+    render(
       <ProjectsSection
         {...headingProps}
         projects={[
@@ -83,11 +84,10 @@ describe('ProjectsSection', () => {
     )
 
     const article = screen.getByRole('article')
-    const logo = container.querySelector('img')
+    const logo = screen.getByAltText('')
 
-    expect(logo).not.toBeNull()
-    fireEvent.error(logo as HTMLImageElement)
-    expect(container.querySelector('img')).not.toBeInTheDocument()
+    fireEvent.error(logo)
+    expect(screen.queryByAltText('')).not.toBeInTheDocument()
     expect(article).not.toHaveStyle({
       '--brand-color': '#123ABC',
     })
@@ -122,14 +122,18 @@ describe('ProjectsSection', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('transitions the scale property used by the project action hover effect', () => {
+  it('applies hover feedback only to the active project link', async () => {
+    const user = userEvent.setup()
     render(<ProjectsSection {...headingProps} projects={[createProject()]} />)
+    const live = screen.getByRole('link', { name: 'View live: Example Project' })
+    const source = screen.getByRole('link', { name: 'View source: Example Project' })
 
-    const action = screen.getByRole('link', { name: 'View live: Example Project' })
-    expect(action).toHaveClass(
-      'data-[pointer-hover=true]:scale-105',
-      'transition-[color,background-color,border-color,scale]'
-    )
+    // This attribute is the link's interface with the pointer-feedback styles.
+    await user.hover(live)
+    expect(live).toHaveAttribute('data-pointer-hover', 'true')
+    expect(source).toHaveAttribute('data-pointer-hover', 'false')
+    await user.unhover(live)
+    expect(live).toHaveAttribute('data-pointer-hover', 'false')
   })
 
   it('keeps each project and its available actions in content order', () => {

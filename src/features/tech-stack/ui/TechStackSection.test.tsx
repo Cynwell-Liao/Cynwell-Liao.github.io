@@ -57,39 +57,23 @@ describe('TechStackSection', () => {
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
   })
 
-  it('uses library-backed brand colors as light-mode icon colors', () => {
+  it('keeps each skill paired with its own brand color', () => {
+    const items = [
+      createSkillItem({ name: 'First tool', color: '#123ABC' }),
+      createSkillItem({ name: 'Second tool', color: '#ABC456' }),
+    ]
     render(
       <TechStackSection
         {...headingProps}
-        categories={[
-          createSkillCategory({
-            title: 'Infrastructure',
-            items: [
-              createSkillItem({
-                color: '#6172FF',
-                icon: 'docker',
-                name: 'Docker',
-              }),
-              createSkillItem({
-                color: '#425CC7',
-                icon: 'opentelemetry',
-                name: 'OpenTelemetry',
-              }),
-            ],
-          }),
-        ]}
+        categories={[createSkillCategory({ items })]}
       />
     )
 
-    const dockerItem = screen.getByText('Docker').closest('li')
-    const openTelemetryItem = screen.getByText('OpenTelemetry').closest('li')
-
-    expect(dockerItem).toHaveStyle({
-      '--brand-color': '#6172FF',
-    })
-    expect(openTelemetryItem).toHaveStyle({
-      '--brand-color': '#425CC7',
-    })
+    const skills = screen.getAllByRole('listitem')
+    for (const item of items) {
+      const skill = skills.find((element) => within(element).queryByText(item.name))
+      expect(skill).toHaveStyle({ '--brand-color': item.color })
+    }
   })
 
   it('measures touch-tablet cards into dense grid rows and cleans up resize work', () => {
@@ -103,7 +87,7 @@ describe('TechStackSection', () => {
     const requestFrame = vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(42)
     const cancelFrame = vi.spyOn(window, 'cancelAnimationFrame')
 
-    const { container, unmount } = render(
+    const { unmount } = render(
       <TechStackSection
         {...headingProps}
         categories={[
@@ -113,7 +97,7 @@ describe('TechStackSection', () => {
       />
     )
 
-    for (const card of container.querySelectorAll('article')) {
+    for (const card of screen.getAllByRole('article')) {
       expect(card.style.gridRowEnd).toBe('span 344')
     }
 

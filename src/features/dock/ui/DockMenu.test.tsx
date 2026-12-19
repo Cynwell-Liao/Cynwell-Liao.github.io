@@ -43,7 +43,7 @@ describe('DockMenu', () => {
     expect(screen.getByRole('menu', { name: 'Terminal actions' })).toBeInTheDocument()
     expect(screen.getAllByRole('menuitem')).toHaveLength(3)
     expect(screen.getByRole('menuitem', { name: 'Open' })).toHaveFocus()
-    expect(screen.getByRole('separator')).toHaveClass('desktop-dock__menu-separator')
+    expect(screen.getByRole('separator')).toBeVisible()
   })
 
   it('supports vertical arrow navigation, wrapping, Home, and End', async () => {

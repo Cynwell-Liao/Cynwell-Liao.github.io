@@ -36,7 +36,9 @@ function renderMarquee() {
   if (!viewport) {
     throw new Error('Expected the certification viewport')
   }
-  return { container, viewport, badges: screen.getAllByRole('link') }
+  const badges = screen.getAllByRole('link')
+  for (const badge of badges) badge.scrollIntoView = scrollIntoView
+  return { container, viewport, badges }
 }
 
 function bounds(left: number, right: number): DOMRect {
@@ -56,11 +58,7 @@ function bounds(left: number, right: number): DOMRect {
 describe('CertificationMarquee', () => {
   beforeEach(() => {
     vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined)
-    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
-      configurable: true,
-      writable: true,
-      value: scrollIntoView.mockClear(),
-    })
+    scrollIntoView.mockClear()
   })
   it('keeps one semantic certification set and non-tabbable visual clones', () => {
     const { container, badges } = renderMarquee()

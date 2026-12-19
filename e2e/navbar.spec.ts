@@ -285,6 +285,9 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(navigation).toBeVisible()
     await expect(navigation).toHaveCSS('background-color', transparentBackground)
     await expect(navigation).toHaveCSS('backdrop-filter', 'none')
+    const home = page.getByRole('link', { name: /home$/u })
+    const homeLeft = () => home.evaluate((link) => link.getBoundingClientRect().left)
+    const initialLeft = await homeLeft()
     const initialSize = await getSize()
     expect(initialSize.height).toBe(44)
 
@@ -298,6 +301,8 @@ for (const theme of ['light', 'dark'] as const) {
       await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scrollY)
       await expect(navigation).toHaveCSS('background-color', transparentBackground)
       await expect(navigation).toHaveCSS('backdrop-filter', 'none')
+      if (scrollY === 50) expect(await homeLeft()).toBeCloseTo(initialLeft, 0)
+      else await expect.poll(homeLeft).toBeGreaterThan(initialLeft + 1)
       expect(await getSize()).toEqual(initialSize)
     }
 
@@ -313,6 +318,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(navigation).toHaveCSS('background-color', transparentBackground)
     await expect(navigation).toHaveCSS('backdrop-filter', 'none')
     await expectNoSelection(navigation)
+    await expect.poll(homeLeft).toBeCloseTo(initialLeft, 0)
     expect(await getSize()).toEqual(initialSize)
   })
 }

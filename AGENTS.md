@@ -29,7 +29,8 @@ npm run format               # Prettier auto-format
 
 Install Chromium once with `npx playwright install chromium` before browser tests
 or social cover rendering. Always run `npm run check` before pushing. This mirrors
-what CI enforces.
+the required Chromium checks. CI also runs WebKit. Install it with
+`npx playwright install webkit` and use `npm run check:all` for both engines.
 
 ## Architecture & Module Boundaries
 
@@ -134,7 +135,7 @@ Key conventions that cannot be inferred from tool configs alone:
 ### Unit Tests (Vitest + React Testing Library)
 
 - Co-locate test files as `*.test.{ts,tsx}` alongside source files.
-- Coverage thresholds enforced at 75% (lines, branches, functions, statements).
+- Coverage thresholds are 75% per file for lines, branches, functions, and statements.
 - Framer Motion is globally mocked in `src/test/setup.ts` — do NOT re-mock it in individual tests.
 - `matchMedia` and `ResizeObserver` are also globally polyfilled in test setup.
 - Strict TypeScript lint rules are relaxed in test files (see ESLint config test overrides).
@@ -145,10 +146,13 @@ Key conventions that cannot be inferred from tool configs alone:
 - Tests run against a Vite preview server — `npm run build` must succeed first.
 - Use `@desktop` and `@mobile` tags to scope tests by viewport (Chromium + Pixel 7 projects).
 - Use `@chromium-only` only for a capability WebKit cannot emulate, not for product regressions.
-- Playwright configs: `playwright.config.ts` (default Chromium/Pixel 7 suite) and `playwright.webkit.config.ts` (optional WebKit/Safari suite via `npm run test:e2e:webkit`).
+- Playwright uses `playwright.config.ts` for Chromium and `playwright.webkit.config.ts` for WebKit. Run the latter locally with `npm run test:e2e:webkit` after building.
 - Browser tests are strictly type-checked by the referenced `tsconfig.e2e.json` project.
 
 ### Adding Tests
+
+Follow [Writing tests](README.md#writing-tests) for examples, official guidance,
+and how to choose between module, component, and browser tests.
 
 - Add or update a test when a change introduces or alters durable behavior, a
   validation rule, a transformation, an accessibility/layout contract, or a
@@ -162,16 +166,16 @@ Key conventions that cannot be inferred from tool configs alone:
   representative error cases (see `loadProjects.test.ts`).
 - Prefer accessible, user-facing queries in React Testing Library and
   Playwright. Assert implementation details such as CSS classes or DOM nesting
-  only when they are the explicit integration contract; verify real layout and
+  only when they are the explicit integration contract. Verify real layout and
   computed styles in browser tests.
 - Keep tests focused and independent. Do not add redundant assertions merely to
-  increase coverage; the coverage threshold is a backstop, not the test-design
-  goal.
-
-Testing approach follows the official guidance in
-[Vitest's testing-in-practice guide](https://vitest.dev/guide/learn/testing-in-practice),
-[Testing Library's guiding principles](https://testing-library.com/docs/guiding-principles/),
-and [Playwright's best practices](https://playwright.dev/docs/best-practices).
+  increase coverage.
+- Prefer awaited `userEvent` interactions. Use `fireEvent` for specific events
+  that need direct dispatch. Check that expected collections exist before
+  iterating over them.
+- Restore timers, mocks, and shared state even on failure. Prefer deterministic
+  fixtures and retrying Playwright assertions. Use a controlled clock for
+  delays and avoid fixed sleeps. Investigate flaky failures before retrying.
 
 ## Boundaries — Do Not Touch
 
@@ -183,7 +187,7 @@ and [Playwright's best practices](https://playwright.dev/docs/best-practices).
 
 ## Deployment & Release
 
-- **CI** (`ci.yml`): Triggers on push to `main` and all PRs. Runs `quality` (lint + typecheck + coverage) then `e2e-smoke`.
+- **CI** (`ci.yml`): Triggers on push to `main` and all PRs. After `quality` passes, `e2e-smoke` and `e2e-webkit` run in parallel.
 - **CD** (`cd.yml`): Triggers after successful CI on `main`. Builds `dist/` and deploys to GitHub Pages.
 - **Branch protection:** `main` requires passing `quality` and `e2e-smoke` checks.
 - **Base URL:** `'/'` in `vite.config.ts` (user site at `<username>.github.io`).

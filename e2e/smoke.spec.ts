@@ -91,7 +91,9 @@ test('hero omits activity statistics and social icons', async ({ page }) => {
 
   const hero = page.locator('#home')
   await expect(hero.getByRole('heading', { level: 1 })).toBeVisible()
-  await expect(hero.getByRole('region', { name: 'Certifications' })).toBeVisible()
+  await expect(
+    hero.getByRole('region', { name: profile.hero.certificationsHeading })
+  ).toBeVisible()
   await expect(hero).not.toContainText(/connections|contributions|500\+/i)
   await expect(hero.getByRole('link', { name: /linkedin|github/i })).toHaveCount(0)
   await expect(hero.getByRole('status')).toHaveCount(0)

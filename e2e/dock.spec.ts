@@ -90,6 +90,7 @@ test('pointer proximity magnifies neighboring apps and resets on leave @desktop'
   const dock = page.getByRole('navigation', { name: 'Application Dock' })
   const apps = dock.locator('[data-dock-app]')
   const linkedin = dock.getByRole('link', { name: 'LinkedIn' })
+  await expect(apps).toHaveCount(3)
   for (const app of await apps.all()) await expect(app).toHaveCSS('width', '52px')
   await linkedin.hover()
   await expect
@@ -113,7 +114,9 @@ test('magnification stays stable under a stationary pointer and preserves the ic
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/')
   const dock = page.getByRole('navigation', { name: 'Application Dock' })
-  const apps = await dock.locator('[data-dock-app]').all()
+  const launchers = dock.locator('[data-dock-app]')
+  await expect(launchers).toHaveCount(3)
+  const apps = await launchers.all()
   for (const active of apps) {
     await page.mouse.move(10, 100)
     for (const app of apps) await expect(app).toHaveCSS('width', '52px')
@@ -483,7 +486,11 @@ test('the glass Dock stays centered in both themes and while scrolling @desktop'
   await expect
     .poll(() => glass.evaluate((element) => getComputedStyle(element).backgroundColor))
     .not.toBe(lightGlass)
-  await page.locator('#education').scrollIntoViewIfNeeded()
+  await page.evaluate(() =>
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })
+  )
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+  await expect(tray).toBeInViewport()
   await expect.poll(() => tray.boundingBox()).toEqual(before)
 })
 

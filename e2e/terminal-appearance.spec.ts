@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures'
 
-import type { Locator } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 function readMaterial(element: Element, pseudo: string | null = null) {
   const style = getComputedStyle(element, pseudo)
@@ -69,30 +69,32 @@ function readColor(value: string) {
   return { alpha, luminance: 0.2126 * r + 0.7152 * g + 0.0722 * b }
 }
 
+async function openTerminal(page: Page, theme: 'light' | 'dark') {
+  await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'light' })
+  await page.goto('/')
+  if (theme === 'dark') {
+    await page.getByRole('button', { name: 'Switch to dark mode' }).click()
+  }
+  await page.evaluate(() => window.scrollTo(0, 200))
+  const opener = page
+    .getByRole('navigation', { name: 'Application Dock' })
+    .getByRole('button', { name: 'Terminal', exact: true })
+  await opener.click()
+  const dialog = page.getByRole('dialog', { name: 'Terminal' })
+  const input = page.getByRole('textbox', { name: 'Terminal command input' })
+  const titlebar = page.getByTestId('terminal-titlebar')
+  const screen = page.locator('.terminal-screen')
+  await expect(dialog).toHaveAttribute('data-theme', theme)
+  await expect(input).toBeFocused()
+  await expect(dialog).toHaveAttribute('data-active', 'true')
+  return { opener, dialog, input, titlebar, screen }
+}
+
 for (const theme of ['light', 'dark'] as const) {
-  test(`${theme} terminal keeps glass chrome, readable content, and native control states @desktop`, async ({
-    browserName,
+  test(`${theme} terminal keeps text opaque over glass surfaces @desktop`, async ({
     page,
   }, testInfo) => {
-    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'light' })
-    await page.goto('/')
-    if (theme === 'dark') {
-      await page.getByRole('button', { name: 'Switch to dark mode' }).click()
-    }
-    await page.evaluate(() => window.scrollTo(0, 200))
-    const opener = page
-      .getByRole('navigation', { name: 'Application Dock' })
-      .getByRole('button', { name: 'Terminal', exact: true })
-    await opener.click()
-    const dialog = page.getByRole('dialog', { name: 'Terminal' })
-    const input = page.getByRole('textbox', { name: 'Terminal command input' })
-    const titlebar = page.getByTestId('terminal-titlebar')
-    const screen = page.locator('.terminal-screen')
-    const dots = page.locator('.terminal-window-control-dot')
-    const glyphs = page.locator('.terminal-window-control__glyph')
-    await expect(dialog).toHaveAttribute('data-theme', theme)
-    await expect(input).toBeFocused()
-    await expect(dialog).toHaveAttribute('data-active', 'true')
+    const { dialog, input, titlebar, screen } = await openTerminal(page, theme)
     await expect(dialog).toHaveCSS('backdrop-filter', 'none')
     await expect(dialog).toHaveCSS('filter', 'none')
     const frameRadius = parseFloat(
@@ -146,7 +148,15 @@ for (const theme of ['light', 'dark'] as const) {
         contentType: 'image/png',
       })
     }
+  })
 
+  test(`${theme} terminal controls respond to focus and hover @desktop`, async ({
+    page,
+  }) => {
+    const { opener, dialog, input } = await openTerminal(page, theme)
+    const dots = page.locator('.terminal-window-control-dot')
+    const glyphs = page.locator('.terminal-window-control__glyph')
+    await expect(glyphs).toHaveCount(3)
     const activeColors = await dots.evaluateAll((elements) =>
       elements.map((element) => getComputedStyle(element).backgroundColor)
     )
@@ -185,7 +195,12 @@ for (const theme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Enter full screen' }).hover()
     await expect(page.getByRole('menu')).toHaveCount(0)
     await expect(input).toBeFocused()
+  })
 
+  test(`${theme} minimized terminal keeps the glass Dock and restores focus @desktop`, async ({
+    page,
+  }, testInfo) => {
+    const { dialog, input } = await openTerminal(page, theme)
     await page.getByRole('button', { name: 'Minimize terminal' }).click()
     const dock = page.getByRole('button', { name: 'Restore terminal' })
     const dockGlass = page.locator('.desktop-dock__glass')
@@ -205,7 +220,14 @@ for (const theme of ['light', 'dark'] as const) {
     })
     await dock.click()
     await expect(input).toBeFocused()
+  })
 
+  test(`${theme} terminal changes tint without changing translucency @desktop`, async ({
+    page,
+  }) => {
+    const { dialog, input, titlebar, screen } = await openTerminal(page, theme)
+    const screenMaterial = await screen.evaluate(readMaterial)
+    const titlebarMaterial = await titlebar.evaluate(readMaterial, '::before')
     // Changing the theme while the window is open changes its tint, without
     // changing how strongly the page shows through the body or glass sheen.
     await input.fill('theme toggle')
@@ -233,34 +255,38 @@ for (const theme of ['light', 'dark'] as const) {
     await input.fill(`theme ${theme}`)
     await input.press('Enter')
     await expect(dialog).toHaveAttribute('data-theme', theme)
+  })
 
-    // Playwright's media helper does not yet expose reduced transparency, and
-    // CDP media emulation is available only in Chromium.
-    if (browserName === 'chromium') {
-      const session = await page.context().newCDPSession(page)
-      await session.send('Emulation.setEmulatedMedia', {
-        features: [
-          { name: 'prefers-reduced-motion', value: 'reduce' },
-          { name: 'prefers-reduced-transparency', value: 'reduce' },
-        ],
-      })
-      expect(
-        await page.evaluate(
-          () => matchMedia('(prefers-reduced-transparency: reduce)').matches
-        )
-      ).toBe(true)
-      await expect(screen).toHaveCSS('backdrop-filter', 'none')
-      await expect(screen).toHaveCSS(
-        'background-color',
-        theme === 'dark' ? 'rgb(30, 30, 30)' : 'rgb(255, 255, 255)'
+  // Only Chromium can emulate reduced transparency through CDP.
+  test(`${theme} terminal and Dock respect reduced transparency @desktop @chromium-only`, async ({
+    page,
+  }) => {
+    const { titlebar, screen } = await openTerminal(page, theme)
+    const dock = page.getByRole('button', { name: 'Restore terminal' })
+    const dockGlass = page.locator('.desktop-dock__glass')
+    const session = await page.context().newCDPSession(page)
+    await session.send('Emulation.setEmulatedMedia', {
+      features: [
+        { name: 'prefers-reduced-motion', value: 'reduce' },
+        { name: 'prefers-reduced-transparency', value: 'reduce' },
+      ],
+    })
+    expect(
+      await page.evaluate(
+        () => matchMedia('(prefers-reduced-transparency: reduce)').matches
       )
-      await expectSolidChrome(titlebar, '::before')
-      await expect(page.getByRole('menu')).toHaveCount(0)
-      await page.getByRole('button', { name: 'Minimize terminal' }).click()
-      await expect(dock).toBeVisible()
-      await expectSolidChrome(dockGlass)
-      await session.detach()
-    }
+    ).toBe(true)
+    await expect(screen).toHaveCSS('backdrop-filter', 'none')
+    await expect(screen).toHaveCSS(
+      'background-color',
+      theme === 'dark' ? 'rgb(30, 30, 30)' : 'rgb(255, 255, 255)'
+    )
+    await expectSolidChrome(titlebar, '::before')
+    await expect(page.getByRole('menu')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Minimize terminal' }).click()
+    await expect(dock).toBeVisible()
+    await expectSolidChrome(dockGlass)
+    await session.detach()
   })
 }
 
@@ -290,7 +316,9 @@ for (const theme of ['light', 'dark'] as const) {
 
     // Forced colors removes the normal glass shadows and colored fills. Keep
     // the circular edge and identifying symbol visible without hover or focus.
-    for (const dot of await controls.locator('.terminal-window-control-dot').all()) {
+    const dots = controls.locator('.terminal-window-control-dot')
+    await expect(dots).toHaveCount(3)
+    for (const dot of await dots.all()) {
       await expect(dot).toHaveCSS('outline-style', 'solid')
       await expect(dot).toHaveCSS('outline-width', '1px')
       await expect(dot).toHaveCSS('background-image', 'none')

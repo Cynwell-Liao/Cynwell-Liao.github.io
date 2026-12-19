@@ -35,12 +35,9 @@ describe('EducationSection', () => {
   })
 
   it('loads remote logos lazily as decorative media', () => {
-    const { container } = render(
-      <EducationSection {...headingProps} education={[createEducationItem()]} />
-    )
-    const logo = container.querySelector('img')
+    render(<EducationSection {...headingProps} education={[createEducationItem()]} />)
+    const logo = screen.getByAltText('')
 
-    expect(logo).not.toBeNull()
     expect(logo).toHaveAttribute('alt', '')
     expect(logo).toHaveAttribute('src', 'https://example.com/institute.png')
     expect(logo).toHaveAttribute('loading', 'lazy')
@@ -48,29 +45,26 @@ describe('EducationSection', () => {
     expect(logo).toHaveAttribute('referrerpolicy', 'no-referrer')
     expect(logo).toHaveAttribute('width', '24')
     expect(logo).toHaveAttribute('height', '24')
-    expect(logo?.closest('article')).toHaveStyle({
+    expect(screen.getByRole('article')).toHaveStyle({
       '--brand-color': '#123ABC',
     })
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
   })
 
   it('removes a failed logo and its container while preserving education details', () => {
-    const { container } = render(
-      <EducationSection {...headingProps} education={[createEducationItem()]} />
-    )
-    const logo = container.querySelector('img')
-    const logoContainer = logo?.closest('.brand-logo-tile')
+    render(<EducationSection {...headingProps} education={[createEducationItem()]} />)
+    const logo = screen.getByAltText('')
+    const logoContainer = logo.closest('.brand-logo-tile')
 
-    expect(logo).not.toBeNull()
     expect(logoContainer).toBeInTheDocument()
-    fireEvent.error(logo as HTMLImageElement)
+    fireEvent.error(logo)
 
     expect(logoContainer).not.toBeInTheDocument()
     expect(screen.getByText('Example Institute of Technology')).toBeInTheDocument()
     expect(screen.getByText('Master of Software Engineering')).toBeInTheDocument()
     expect(screen.getByText('Graduated with distinction')).toBeInTheDocument()
-    expect(container.querySelector('img')).not.toBeInTheDocument()
-    expect(container.querySelector('svg')).not.toBeInTheDocument()
+    expect(screen.queryByAltText('')).not.toBeInTheDocument()
+    expect(screen.getByRole('article').querySelector('svg')).not.toBeInTheDocument()
   })
 
   it('supports education entries without optional location or color metadata', () => {
@@ -78,20 +72,16 @@ describe('EducationSection', () => {
       color: undefined,
       location: undefined,
     })
-    const { container } = render(
-      <EducationSection {...headingProps} education={[item]} />
-    )
+    render(<EducationSection {...headingProps} education={[item]} />)
 
     expect(screen.queryByText('Example City')).not.toBeInTheDocument()
-    expect(container.querySelector('img')).toBeInTheDocument()
+    expect(screen.queryByAltText('')).toBeInTheDocument()
     expect(screen.getByText('Graduated with distinction')).toBeInTheDocument()
   })
 
   it('preserves education details without an empty logo container when no URL is configured', () => {
     const item = createEducationItem({ logoUrl: undefined })
-    const { container } = render(
-      <EducationSection {...headingProps} education={[item]} />
-    )
+    render(<EducationSection {...headingProps} education={[item]} />)
 
     const institutionHeading = screen.getByRole('heading', {
       level: 3,
@@ -99,10 +89,12 @@ describe('EducationSection', () => {
     })
 
     expect(institutionHeading).toBeInTheDocument()
-    expect(institutionHeading.parentElement?.parentElement?.children).toHaveLength(1)
+    expect(
+      screen.getByRole('article').querySelector('.brand-logo-tile')
+    ).not.toBeInTheDocument()
     expect(screen.getByText('Master of Software Engineering')).toBeInTheDocument()
     expect(screen.getByText('Graduated with distinction')).toBeInTheDocument()
-    expect(container.querySelector('img')).not.toBeInTheDocument()
-    expect(container.querySelector('svg')).not.toBeInTheDocument()
+    expect(screen.queryByAltText('')).not.toBeInTheDocument()
+    expect(screen.getByRole('article').querySelector('svg')).not.toBeInTheDocument()
   })
 })

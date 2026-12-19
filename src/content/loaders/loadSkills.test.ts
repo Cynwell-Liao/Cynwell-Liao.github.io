@@ -2,17 +2,13 @@ import { describe, expect, it } from 'vitest'
 
 import { getRequired } from '../../test/getRequired'
 
-import { parseSkills, skillCategories } from './loadSkills'
+import { parseSkills } from './loadSkills'
 import { createValidSkills } from './testFixtures'
 
 const firstCategory = () => getRequired(createValidSkills(), 0, 'skill category')
 const firstSkill = () => getRequired(firstCategory().items, 0, 'skill item')
 
 describe('skills content', () => {
-  it('exports a validated readonly skill collection', () => {
-    expect(skillCategories.length).toBeGreaterThan(0)
-  })
-
   it('parses a valid skill fixture', () => {
     expect(parseSkills(createValidSkills())).toEqual(createValidSkills())
   })

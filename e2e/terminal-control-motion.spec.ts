@@ -26,6 +26,9 @@ test('traffic lights magnify the hovered dot and expand further on press without
   await expect(dialog).toHaveCSS('transform', 'none')
   await input.fill('keep this draft')
 
+  await expect(controls.getByRole('button')).toHaveCount(controlNames.length)
+  await expect(controls.locator('svg')).toHaveCount(controlNames.length)
+  await expect(dots).toHaveCount(controlNames.length)
   const originalTargets = await controls.getByRole('button').evaluateAll((buttons) =>
     buttons.map((button) => {
       const { x, y, width, height } = button.getBoundingClientRect()
@@ -281,6 +284,7 @@ test('a mouse-like pointer reveals traffic-light glyphs when the device reports 
 
   const close = page.getByRole('button', { name: 'Close terminal' })
   const glyphs = page.locator('.terminal-window-control__glyph')
+  await expect(glyphs).toHaveCount(controlNames.length)
   await close.evaluate((element) => {
     element.dispatchEvent(
       new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })

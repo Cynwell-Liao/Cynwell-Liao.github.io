@@ -15,6 +15,11 @@ Keep the existing object shapes and edit values only. Unknown keys, blank requir
 text, invalid URLs, duplicate navigation targets, and unsupported icon keys fail
 the local quality pipeline with the relevant file and field path.
 
+Routine content edits need no matching test snapshots or hardcoded values.
+When changing how content is validated or displayed, use fixtures to exercise
+the behavior, including optional fields and invalid input. See
+[Writing tests](../../../README.md#writing-tests).
+
 After editing configuration, run:
 
 ```bash

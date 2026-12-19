@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import {
   terminalTestProfile,
@@ -27,21 +27,10 @@ const renderTerminalWindow = (overrides?: {
 const getTerminalInput = () =>
   screen.getByLabelText<HTMLInputElement>('Terminal command input')
 
-const submitCommand = (command: string) => {
-  fireEvent.input(getTerminalInput(), { target: { value: command } })
-
-  const form = getTerminalInput().closest('form')
-
-  if (!form) {
-    throw new Error('Terminal input is missing its form')
-  }
-
-  fireEvent.submit(form)
+const submitCommand = async (command: string) => {
+  const user = userEvent.setup()
+  await user.type(getTerminalInput(), command + '{Enter}')
 }
-
-afterEach(() => {
-  vi.restoreAllMocks()
-})
 
 describe('TerminalWindow', () => {
   it('renders modeless initial content and focuses the command input', () => {
@@ -61,7 +50,8 @@ describe('TerminalWindow', () => {
       screen.getByText("Type 'help' for commands or 'ls' to explore.")
     ).toBeInTheDocument()
     expect(output).not.toContainElement(input)
-    expect(input.closest('.terminal-screen')).toContainElement(output)
+    expect(dialog).toContainElement(input)
+    expect(dialog).toContainElement(output)
     expect(input).not.toHaveAttribute('placeholder')
     expect(input).toHaveFocus()
   })
@@ -149,14 +139,9 @@ describe('TerminalWindow', () => {
   })
 
   it('runs commands through form submission and records command history', async () => {
-    renderTerminalWindow()
-
-    submitCommand('help')
-
     const user = userEvent.setup()
-    fireEvent.input(getTerminalInput(), { target: { value: 'history' } })
-    getTerminalInput().focus()
-    await user.keyboard('{Enter}')
+    renderTerminalWindow()
+    await user.keyboard('help{Enter}history{Enter}')
 
     expect(screen.getByText('Available commands:')).toBeInTheDocument()
     expect(screen.getByText(/1\s+help/u)).toBeInTheDocument()
@@ -164,10 +149,41 @@ describe('TerminalWindow', () => {
     expect(getTerminalInput()).toHaveValue('')
   })
 
-  it('clears terminal output', () => {
+  it('announces a reverse search match and recalls it without executing it', async () => {
+    const user = userEvent.setup()
+    renderTerminalWindow()
+    await user.keyboard('pwd{Enter}')
+    const output = screen.getByRole('log')
+    const transcript = output.textContent
+
+    await user.keyboard('{Control>}r{/Control}pw')
+    expect(getTerminalInput()).toHaveAccessibleDescription(/pwd.*Enter to recall/u)
+    await user.keyboard('{Enter}')
+
+    expect(getTerminalInput()).toHaveValue('pwd')
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(output.textContent).toBe(transcript)
+  })
+
+  it('cancels an unsuccessful reverse search without closing the window or losing the draft', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    renderTerminalWindow({ onClose })
+    await user.keyboard('unfinished{Control>}r{/Control}missing')
+    expect(screen.getByRole('status')).toHaveTextContent('No matching command')
+
+    await user.keyboard('{Escape}')
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(getTerminalInput()).toHaveValue('unfinished')
+    expect(getTerminalInput()).toHaveFocus()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('clears terminal output', async () => {
     renderTerminalWindow()
 
-    submitCommand('clear')
+    await submitCommand('clear')
 
     expect(
       screen.queryByText("Type 'help' for commands or 'ls' to explore.")
@@ -175,11 +191,11 @@ describe('TerminalWindow', () => {
     expect(getTerminalInput()).toBeInTheDocument()
   })
 
-  it('runs the theme toggle command', () => {
+  it('runs the theme toggle command', async () => {
     const onToggleTheme = vi.fn()
     renderTerminalWindow({ onToggleTheme, theme: 'dark' })
 
-    submitCommand('theme toggle')
+    await submitCommand('theme toggle')
 
     expect(onToggleTheme).toHaveBeenCalledTimes(1)
     expect(screen.getByText('Theme toggled to light.')).toBeInTheDocument()
@@ -191,7 +207,7 @@ describe('TerminalWindow', () => {
     if (!project) throw new Error('Expected a terminal project fixture')
     renderTerminalWindow()
 
-    submitCommand('open 1')
+    await submitCommand('open 1')
 
     await waitFor(() => {
       expect(openMock).toHaveBeenCalledWith(
@@ -219,7 +235,7 @@ describe('TerminalWindow', () => {
     const user = userEvent.setup()
     renderTerminalWindow({ onClose })
 
-    submitCommand('pwd')
+    await submitCommand('pwd')
     await user.type(getTerminalInput(), 'unfinished command')
     await user.click(screen.getByRole('button', { name: 'Minimize terminal' }))
 
@@ -323,35 +339,21 @@ describe('TerminalWindow', () => {
     expect(getTerminalInput().scrollLeft).toBe(500)
   })
 
-  it('toggles full screen from the green control without losing the draft', async () => {
-    const user = userEvent.setup()
-    renderTerminalWindow()
-    const dialog = screen.getByRole('dialog', { name: 'Terminal' })
-    await user.type(getTerminalInput(), 'draft')
-
-    await user.click(screen.getByRole('button', { name: 'Enter full screen' }))
-    expect(dialog).toHaveAttribute('data-window-mode', 'fullscreen')
-    expect(getTerminalInput()).toHaveValue('draft')
-
-    await user.click(screen.getByRole('button', { name: 'Exit full screen' }))
-    expect(dialog).toHaveAttribute('data-window-mode', 'windowed')
-  })
-
   it('zooms on title-bar double-click and returns to zoom after leaving full screen', async () => {
     const user = userEvent.setup()
     renderTerminalWindow()
     const dialog = screen.getByRole('dialog', { name: 'Terminal' })
     const titlebar = screen.getByTestId('terminal-titlebar')
 
-    fireEvent.doubleClick(titlebar)
+    await user.dblClick(titlebar)
     expect(dialog).toHaveAttribute('data-window-mode', 'zoomed')
     await user.click(screen.getByRole('button', { name: 'Enter full screen' }))
     expect(dialog).toHaveAttribute('data-window-mode', 'fullscreen')
-    fireEvent.doubleClick(titlebar)
+    await user.dblClick(titlebar)
     expect(dialog).toHaveAttribute('data-window-mode', 'fullscreen')
     await user.keyboard('{Escape}')
     expect(dialog).toHaveAttribute('data-window-mode', 'zoomed')
-    fireEvent.doubleClick(titlebar)
+    await user.dblClick(titlebar)
     expect(dialog).toHaveAttribute('data-window-mode', 'windowed')
   })
 
@@ -360,7 +362,7 @@ describe('TerminalWindow', () => {
     renderTerminalWindow()
     const dialog = screen.getByRole('dialog', { name: 'Terminal' })
 
-    fireEvent.doubleClick(screen.getByTestId('terminal-titlebar'))
+    await user.dblClick(screen.getByTestId('terminal-titlebar'))
     await user.keyboard('{Escape}')
 
     expect(dialog).toHaveAttribute('data-window-mode', 'windowed')
@@ -373,7 +375,7 @@ describe('TerminalWindow', () => {
     await user.type(getTerminalInput(), 'draft')
     const green = screen.getByRole('button', { name: 'Enter full screen' })
 
-    await user.hover(green)
+    green.focus()
     await user.keyboard('{ArrowDown}')
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
 
@@ -384,28 +386,27 @@ describe('TerminalWindow', () => {
     expect(dialog).toHaveAttribute('data-window-mode', 'windowed')
   })
 
-  it('navigates command history and restores the draft after the newest command', () => {
+  it('navigates command history and restores the draft after the newest command', async () => {
     renderTerminalWindow()
-    submitCommand('pwd')
-    submitCommand('help')
+    const user = userEvent.setup()
+    await user.keyboard('pwd{Enter}help{Enter}unfinished')
     const input = getTerminalInput()
-    fireEvent.input(input, { target: { value: 'unfinished' } })
 
-    fireEvent.keyDown(input, { key: 'ArrowUp' })
+    await user.keyboard('{ArrowUp}')
     expect(input).toHaveValue('help')
-    fireEvent.keyDown(input, { key: 'ArrowUp' })
+    await user.keyboard('{ArrowUp}')
     expect(input).toHaveValue('pwd')
-    fireEvent.keyDown(input, { key: 'ArrowUp' })
+    await user.keyboard('{ArrowUp}')
     expect(input).toHaveValue('pwd')
-    fireEvent.keyDown(input, { key: 'ArrowDown' })
+    await user.keyboard('{ArrowDown}')
     expect(input).toHaveValue('help')
-    fireEvent.keyDown(input, { key: 'ArrowDown' })
+    await user.keyboard('{ArrowDown}')
     expect(input).toHaveValue('unfinished')
   })
 
-  it('cancels a draft with Control-C without running it or recording it in history', () => {
+  it('cancels a draft with Control-C without running it or recording it in history', async () => {
     renderTerminalWindow()
-    submitCommand('pwd')
+    await submitCommand('pwd')
     const input = getTerminalInput()
     fireEvent.input(input, { target: { value: 'help' } })
     fireEvent.keyDown(input, { key: 'c', ctrlKey: true })
@@ -420,24 +421,27 @@ describe('TerminalWindow', () => {
   it.each([
     { shortcut: 'Control-L', key: 'l', ctrlKey: true },
     { shortcut: 'Command-K', key: 'k', metaKey: true },
-  ])('clears the display with $shortcut and preserves the draft and history', (key) => {
-    renderTerminalWindow()
-    submitCommand('pwd')
-    const input = getTerminalInput()
-    fireEvent.input(input, { target: { value: 'draft' } })
-    fireEvent.keyDown(input, key)
+  ])(
+    'clears the display with $shortcut and preserves the draft and history',
+    async (key) => {
+      renderTerminalWindow()
+      await submitCommand('pwd')
+      const input = getTerminalInput()
+      fireEvent.input(input, { target: { value: 'draft' } })
+      fireEvent.keyDown(input, key)
 
-    expect(screen.getByRole('log')).toBeEmptyDOMElement()
-    expect(input).toHaveValue('draft')
-    fireEvent.keyDown(input, { key: 'ArrowUp' })
-    expect(input).toHaveValue('pwd')
-    fireEvent.keyDown(input, { key: 'ArrowDown' })
-    expect(input).toHaveValue('draft')
-  })
+      expect(screen.getByRole('log')).toBeEmptyDOMElement()
+      expect(input).toHaveValue('draft')
+      fireEvent.keyDown(input, { key: 'ArrowUp' })
+      expect(input).toHaveValue('pwd')
+      fireEvent.keyDown(input, { key: 'ArrowDown' })
+      expect(input).toHaveValue('draft')
+    }
+  )
 
-  it('clears the input with Control-U while retaining the transcript', () => {
+  it('clears the input with Control-U while retaining the transcript', async () => {
     renderTerminalWindow()
-    submitCommand('pwd')
+    await submitCommand('pwd')
     const input = getTerminalInput()
     fireEvent.input(input, { target: { value: 'draft' } })
     fireEvent.keyDown(input, { key: 'u', ctrlKey: true })
@@ -446,9 +450,9 @@ describe('TerminalWindow', () => {
     expect(screen.getByRole('log')).toHaveTextContent('~ % pwd')
   })
 
-  it('does not consume shell shortcuts while composing text', () => {
+  it('does not consume shell shortcuts while composing text', async () => {
     renderTerminalWindow()
-    submitCommand('pwd')
+    await submitCommand('pwd')
     const input = getTerminalInput()
     fireEvent.input(input, { target: { value: 'draft' } })
 
@@ -478,18 +482,6 @@ describe('TerminalWindow', () => {
     selection?.removeAllRanges()
   })
 
-  it('focuses the prompt when the terminal screen is clicked', async () => {
-    const user = userEvent.setup()
-    renderTerminalWindow()
-    screen.getByRole('button', { name: 'Resize terminal' }).focus()
-    const terminalScreen = getTerminalInput().closest('.terminal-screen')
-    if (!terminalScreen) throw new Error('Terminal screen is unavailable')
-
-    await user.click(terminalScreen)
-
-    expect(getTerminalInput()).toHaveFocus()
-  })
-
   it('focuses the prompt without scrolling the page after a mouse click', async () => {
     const user = userEvent.setup()
     renderTerminalWindow()
@@ -498,6 +490,7 @@ describe('TerminalWindow', () => {
 
     await user.click(screen.getByRole('log'))
 
+    expect(getTerminalInput()).toHaveFocus()
     expect(focus).toHaveBeenCalledWith({ preventScroll: true })
   })
 })

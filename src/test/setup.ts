@@ -33,27 +33,10 @@ type MockMotionProps = {
   ref?: Ref<HTMLElement>
 }
 
-interface MotionMockState {
-  reducedMotion: boolean
-  scrollY: number
-}
+let reducedMotion = true
 
-const motionMockState: MotionMockState = {
-  reducedMotion: true,
-  scrollY: 0,
-}
-
-const scrollListeners = new Set<(value: number) => void>()
-
-export function setMockReducedMotion(reducedMotion: boolean) {
-  motionMockState.reducedMotion = reducedMotion
-}
-
-export function setMockScrollY(scrollY: number) {
-  motionMockState.scrollY = scrollY
-  scrollListeners.forEach((listener) => {
-    listener(scrollY)
-  })
+export function setMockReducedMotion(value: boolean) {
+  reducedMotion = value
 }
 
 const stripTransientMotionProps = (props: Record<string, unknown>) =>
@@ -93,16 +76,6 @@ vi.mock('framer-motion', () => {
     }
   )
 
-  const motionValue = {
-    get: () => motionMockState.scrollY,
-    on: (_eventName: string, listener: (value: number) => void) => {
-      scrollListeners.add(listener)
-      return () => {
-        scrollListeners.delete(listener)
-      }
-    },
-  }
-
   const Passthrough = ({ children }: { children?: ReactNode }) =>
     createElement(Fragment, null, children)
 
@@ -118,12 +91,10 @@ vi.mock('framer-motion', () => {
       stop: () => undefined,
       cancel: () => undefined,
     }),
+    useReducedMotion: () => reducedMotion,
     useScroll: () => ({
-      scrollY: motionValue,
-      scrollYProgress: motionValue,
+      scrollY: { get: () => window.scrollY, on: () => () => undefined },
     }),
-    useReducedMotion: () => motionMockState.reducedMotion,
-    useTransform: () => 0,
   }
 })
 
@@ -168,9 +139,7 @@ Object.defineProperty(window.navigator, 'userActivation', {
 })
 
 beforeEach(() => {
-  motionMockState.reducedMotion = true
-  motionMockState.scrollY = 0
-  scrollListeners.clear()
+  reducedMotion = true
   Object.defineProperty(window.navigator, 'userActivation', {
     configurable: true,
     writable: true,

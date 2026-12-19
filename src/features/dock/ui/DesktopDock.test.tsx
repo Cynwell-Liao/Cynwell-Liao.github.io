@@ -135,14 +135,12 @@ describe('DesktopDock', () => {
     )
     const launcher = screen.getByRole('button', { name: 'Terminal' })
     expect(launcher).toHaveAttribute('data-running', 'false')
-    expect(launcher.querySelector('.desktop-dock__running')).toBeNull()
     rerender(<DesktopDock {...props} terminalOpen onOpenTerminal={onOpenTerminal} />)
     expect(launcher).toHaveAttribute('data-running', 'true')
-    expect(launcher.querySelector('.desktop-dock__running')).toBeInTheDocument()
     await user.click(launcher)
     expect(onOpenTerminal).toHaveBeenCalledExactlyOnceWith(launcher)
     rerender(<DesktopDock {...props} onOpenTerminal={onOpenTerminal} />)
-    expect(launcher.querySelector('.desktop-dock__running')).toBeNull()
+    expect(launcher).toHaveAttribute('data-running', 'false')
   })
 
   it('supports native Dock arrow navigation, edge wrapping, and keyboard activation', async () => {
@@ -238,48 +236,6 @@ describe('DesktopDock', () => {
     expect(screen.queryByRole('button', { name: 'Restore terminal' })).toBeNull()
   })
 
-  it('magnifies the hovered app and resets when the pointer leaves', () => {
-    setMockReducedMotion(false)
-    render(<DesktopDock {...props} />)
-    const toolbar = screen.getByRole('toolbar', { name: 'Dock apps' })
-    const github = screen.getByRole('link', { name: 'GitHub' })
-    fireEvent.pointerMove(toolbar, { clientX: 0, pointerType: 'mouse' })
-    fireEvent.pointerEnter(github, { pointerType: 'mouse' })
-    fireEvent.pointerLeave(github)
-    fireEvent.pointerLeave(toolbar)
-    fireEvent.pointerMove(toolbar, { clientX: 0, pointerType: 'touch' })
-    expect(github).toBeInTheDocument()
-  })
-
-  it('stays visible when scrolled to the bottom of the document', () => {
-    const { container } = render(<DesktopDock {...props} />)
-    const position = container.querySelector('.desktop-dock-position')
-    expect(position).toHaveAttribute('data-auto-hidden', 'false')
-
-    Object.defineProperty(document.documentElement, 'scrollHeight', {
-      configurable: true,
-      value: 1000,
-    })
-    Object.defineProperty(window, 'innerHeight', {
-      configurable: true,
-      value: 600,
-    })
-    Object.defineProperty(window, 'scrollY', {
-      configurable: true,
-      value: 380,
-    })
-
-    fireEvent.scroll(window)
-    expect(position).toHaveAttribute('data-auto-hidden', 'false')
-
-    Object.defineProperty(window, 'scrollY', {
-      configurable: true,
-      value: 100,
-    })
-    fireEvent.scroll(window)
-    expect(position).toHaveAttribute('data-auto-hidden', 'false')
-  })
-
   it('opens, activates, and quits Terminal through its shortcut menu', async () => {
     const user = userEvent.setup()
     const onOpenTerminal = vi.fn()
@@ -339,49 +295,58 @@ describe('DesktopDock', () => {
     expect(onRestoreTerminal).toHaveBeenCalledOnce()
   })
 
-  it('supports ArrowUp, Control-click, press darkening, and long-press menu invocation', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true })
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+  it('opens the focused launcher menu with ArrowUp and returns focus on Escape', async () => {
+    const user = userEvent.setup()
+    render(<DesktopDock {...props} />)
+    const github = screen.getByRole('link', { name: 'GitHub' })
+    await user.tab()
+    expect(github).toHaveFocus()
+    await user.keyboard('{ArrowUp}')
+    expect(screen.getByRole('menu', { name: 'GitHub actions' })).toBeVisible()
+    await user.keyboard('{Escape}')
+    expect(github).toHaveFocus()
+  })
+
+  it('clears primary press feedback on cancellation and ignores right presses', () => {
+    render(<DesktopDock {...props} />)
+    const terminal = screen.getByRole('button', { name: 'Terminal' })
+    fireEvent.pointerDown(terminal, { button: 2 })
+    expect(terminal).not.toHaveAttribute('data-pressed')
+    fireEvent.pointerDown(terminal, { button: 0 })
+    expect(terminal).toHaveAttribute('data-pressed', 'true')
+    fireEvent.pointerCancel(terminal)
+    expect(terminal).not.toHaveAttribute('data-pressed')
+  })
+
+  it('opens the menu without launching Terminal on Control-click', () => {
     const onOpenTerminal = vi.fn()
-    try {
-      render(<DesktopDock {...props} onOpenTerminal={onOpenTerminal} />)
-      const github = screen.getByRole('link', { name: 'GitHub' })
-      const terminal = screen.getByRole('button', { name: 'Terminal' })
+    render(<DesktopDock {...props} onOpenTerminal={onOpenTerminal} />)
+    const terminal = screen.getByRole('button', { name: 'Terminal' })
+    fireEvent.pointerDown(terminal, { button: 0, ctrlKey: true })
+    fireEvent.click(terminal, { button: 0, ctrlKey: true })
+    expect(onOpenTerminal).not.toHaveBeenCalled()
+    expect(screen.getByRole('menu', { name: 'Terminal actions' })).toBeVisible()
+  })
 
-      await user.tab()
-      expect(github).toHaveFocus()
-      await user.keyboard('{ArrowUp}')
-      expect(screen.getByRole('menu', { name: 'GitHub actions' })).toBeInTheDocument()
-      await user.keyboard('{Escape}')
-      expect(github).toHaveFocus()
-
-      fireEvent.pointerDown(terminal, { button: 2 })
-      expect(terminal).not.toHaveAttribute('data-pressed')
-
-      fireEvent.pointerDown(terminal, { button: 0 })
-      expect(terminal).toHaveAttribute('data-pressed', 'true')
-      fireEvent.pointerCancel(terminal)
-      expect(terminal).not.toHaveAttribute('data-pressed')
-
-      fireEvent.pointerDown(terminal, { button: 0, ctrlKey: true })
-      fireEvent.click(terminal, { button: 0, ctrlKey: true })
-      expect(onOpenTerminal).not.toHaveBeenCalled()
-      expect(screen.getByRole('menu', { name: 'Terminal actions' })).toBeInTheDocument()
-      await user.keyboard('{Escape}')
-
-      fireEvent.pointerDown(terminal, { button: 0 })
-      expect(terminal).toHaveAttribute('data-pressed', 'true')
-      act(() => {
-        vi.advanceTimersByTime(500)
-      })
-      expect(terminal).not.toHaveAttribute('data-pressed')
-      expect(screen.getByRole('menu', { name: 'Terminal actions' })).toBeInTheDocument()
-      fireEvent.pointerUp(terminal, { button: 0 })
-      fireEvent.click(terminal, { button: 0 })
-      expect(onOpenTerminal).not.toHaveBeenCalled()
-    } finally {
+  it('opens the menu on long press and suppresses the subsequent click', ({
+    onTestFinished,
+  }) => {
+    vi.useFakeTimers()
+    onTestFinished(() => {
       vi.useRealTimers()
-    }
+    })
+    const onOpenTerminal = vi.fn()
+    render(<DesktopDock {...props} onOpenTerminal={onOpenTerminal} />)
+    const terminal = screen.getByRole('button', { name: 'Terminal' })
+    fireEvent.pointerDown(terminal, { button: 0 })
+    act(() => {
+      vi.advanceTimersByTime(500)
+    })
+    expect(terminal).not.toHaveAttribute('data-pressed')
+    expect(screen.getByRole('menu', { name: 'Terminal actions' })).toBeVisible()
+    fireEvent.pointerUp(terminal, { button: 0 })
+    fireEvent.click(terminal, { button: 0 })
+    expect(onOpenTerminal).not.toHaveBeenCalled()
   })
 
   it('reveals in full screen for keyboard focus and hides again when focus leaves', async () => {

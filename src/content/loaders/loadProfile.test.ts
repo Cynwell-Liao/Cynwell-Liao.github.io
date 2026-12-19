@@ -3,15 +3,10 @@ import { ZodError } from 'zod'
 
 import { getRequired } from '../../test/getRequired'
 
-import { navLinks, parseProfile, profile } from './loadProfile'
+import { parseProfile } from './loadProfile'
 import { createValidRawProfile } from './testFixtures'
 
 describe('profile content', () => {
-  it('exports validated profile and navigation constants', () => {
-    expect(profile.name.length).toBeGreaterThan(0)
-    expect(navLinks.length).toBeGreaterThan(0)
-  })
-
   it('maps a valid raw profile without exposing legacy display fields', () => {
     expect(parseProfile(createValidRawProfile())).toEqual({
       profile: {
