@@ -13,7 +13,7 @@ export const nonBlankTextSchema = z
 export const httpsUrlSchema = nonBlankTextSchema
   .pipe(z.url())
   .refine((value) => new URL(value).protocol === 'https:', {
-    message: 'Must use the HTTPS protocol',
+    error: 'Must use the HTTPS protocol',
   })
 
 export const hexColorSchema = nonBlankTextSchema.regex(
