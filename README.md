@@ -17,18 +17,18 @@ Forks and small improvements are welcome.
 - Vite 8
 - TypeScript 6
 - Tailwind CSS 4
-- Framer Motion 14
+- Framer Motion 15
 - GitHub Actions (CI/CD)
 - GitHub Pages
 
 ## Fork and Run
 
 Prerequisites: Node.js 24.20.0 or newer within the 24.x LTS line
-(`>=24.20.0 <25`), and npm 11.x. On Windows, install Node.js 24.20.0 using the
+(`>=24.20.0 <25`), and npm 11.x. On Windows, install Node.js 24.24.0 using the
 official Windows `.msi` installer linked from the
-[Node.js release page](https://nodejs.org/en/blog/release/v24.20.0); npm is included.
+[Node.js release page](https://nodejs.org/en/blog/release/v24.24.0); npm is included.
 Restart your terminal after installation. A version manager is optional: if you
-use `nvm`, run `nvm use` from the repository root to select 24.20.0 from `.nvmrc`.
+use `nvm`, run `nvm use` from the repository root to select 24.24.0 from `.nvmrc`.
 
 1. Fork this repository on GitHub.
 2. Clone your fork locally.
