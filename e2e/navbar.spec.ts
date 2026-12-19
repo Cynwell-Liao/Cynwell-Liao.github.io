@@ -124,7 +124,7 @@ test('returning home resets the next pill position while direct section changes 
   await expectIndicatorToMatch(navigation, '#projects')
 })
 
-test('the logo clears the pill before returning home and the next tab appears directly @desktop', async ({
+test('the logo clears the pill immediately and an interrupted return starts a fresh selection @desktop', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
@@ -133,26 +133,26 @@ test('the logo clears the pill before returning home and the next tab appears di
     await document.fonts.ready
   })
   const navigation = page.getByRole('navigation', { name: 'Primary navigation' })
-  await navigation.locator('a[href="#education"]').click()
+  await page.locator('#education').evaluate((section) => {
+    section.scrollIntoView({ behavior: 'instant', block: 'start' })
+  })
   await expectIndicatorToMatch(navigation, '#education')
   await expect(page.locator('#education')).toBeInViewport()
 
-  const result = await navigation.evaluate(async (element) => {
-    const home = document.querySelector<HTMLAnchorElement>('header a[href="#home"]')
-    const next = element.querySelector<HTMLAnchorElement>('a[href="#tech-stack"]')
-    if (!home || !next) throw new Error('Navigation links are missing')
-    home.click()
-    let clearedDuringReturn = false
-    for (let frame = 0; frame < 30; frame += 1) {
-      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
-      clearedDuringReturn =
-        window.scrollY > 1 &&
-        !element.querySelector('[aria-current]') &&
-        !element.querySelector('[data-testid="navbar-indicator"]')
-      if (clearedDuringReturn) break
-    }
+  // WebKit can finish a native jump before the first animation frame. Let the
+  // app handle the click, then hold the default scroll to test an interruption.
+  // The preceding test covers the complete native trip home.
+  await page.evaluate(() => {
+    window.addEventListener('click', (event) => event.preventDefault(), { once: true })
+  })
+  await page.getByRole('link', { name: /home$/u }).click()
+  await expect(navigation.locator('[aria-current]')).toHaveCount(0)
+  await expect(navigation.getByTestId('navbar-indicator')).toHaveCount(0)
+  await expect(page.locator('#education')).toBeInViewport()
 
-    // Choose a new destination before the return-home scroll has completed.
+  const alignmentErrors = await navigation.evaluate(async (element) => {
+    const next = element.querySelector<HTMLAnchorElement>('a[href="#tech-stack"]')
+    if (!next) throw new Error('Tech stack link is missing')
     next.click()
     const alignmentErrors: number[] = []
     for (let frame = 0; frame < 24; frame += 1) {
@@ -168,12 +168,11 @@ test('the logo clears the pill before returning home and the next tab appears di
         )
       )
     }
-    return { clearedDuringReturn, alignmentErrors }
+    return alignmentErrors
   })
 
-  expect(result.clearedDuringReturn).toBe(true)
-  expect(result.alignmentErrors.length).toBeGreaterThan(0)
-  expect(Math.max(...result.alignmentErrors)).toBeLessThan(2)
+  expect(alignmentErrors.length).toBeGreaterThan(0)
+  expect(Math.max(...alignmentErrors)).toBeLessThan(2)
   await expectIndicatorToMatch(navigation, '#tech-stack')
 })
 
