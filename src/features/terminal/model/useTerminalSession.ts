@@ -51,7 +51,7 @@ function findHistoryMatch(history: readonly string[], query: string, before: num
 
 export function useTerminalSession(options: TerminalSessionOptions) {
   const [input, setInput] = useState('')
-  const [lines, setLines] = useState<TerminalLine[]>(createInitialTerminalLines)
+  const [lines, setLines] = useState(createInitialTerminalLines)
   const [history, setHistory] = useState(readHistory)
   const [cwd, setCwd] = useState(HOME_PATH)
   const [search, setSearch] = useState<{ query: string; before: number } | null>(null)

@@ -5,7 +5,7 @@ import { profileSchema } from '../schemas/profile.schema'
 
 import { parseContent } from './parseContent'
 
-import type { z } from 'zod'
+import type { z } from 'zod/mini'
 
 type RawProfileData = z.infer<typeof profileSchema>
 

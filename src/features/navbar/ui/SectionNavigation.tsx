@@ -1,11 +1,11 @@
 import { m, useReducedMotion } from 'framer-motion'
 import { useLayoutEffect, useRef, useState } from 'react'
 
-import type { ThemeMode } from '@shared/types/common'
+import type { ThemeMode } from '@shared/types/common.types'
 
 import { useActiveSection } from '../model/useActiveSection'
 
-import type { NavLink } from '../model/nav.types'
+import type { NavLink } from '../model/navigation.types'
 
 interface SectionNavigationProps {
   links: readonly NavLink[]

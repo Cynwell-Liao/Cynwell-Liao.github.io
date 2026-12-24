@@ -1,4 +1,4 @@
-import type { ThemeMode } from '@shared/types/common'
+import type { ThemeMode } from '@shared/types/common.types'
 import type { Project } from '@shared/types/portfolio.types'
 
 import {
@@ -53,20 +53,32 @@ interface ResolveTerminalCommandParams extends TerminalContent {
 export const MAX_COMMAND_HISTORY = 50
 export const MAX_TERMINAL_OUTPUT_LINES = 200
 
+interface TranscriptLine extends TerminalLine {
+  readonly id: number
+}
+
 export const appendTerminalLines = (
-  existingLines: readonly TerminalLine[],
+  existingLines: readonly TranscriptLine[],
   newLines: readonly TerminalLine[]
-): TerminalLine[] => [...existingLines, ...newLines].slice(-MAX_TERMINAL_OUTPUT_LINES)
+): TranscriptLine[] => {
+  const nextId = (existingLines.at(-1)?.id ?? -1) + 1
+  const appended = newLines.map((line, index) => ({ ...line, id: nextId + index }))
+  return [...existingLines, ...appended].slice(-MAX_TERMINAL_OUTPUT_LINES)
+}
 
 export const displayPath = (cwd: string) =>
   cwd === HOME_PATH || cwd.startsWith(`${HOME_PATH}/`)
     ? `~${cwd.slice(HOME_PATH.length)}`
     : cwd
 
-export const createInitialTerminalLines = (): TerminalLine[] => [
-  { text: 'Portfolio shell · read-only virtual filesystem', tone: 'accent' },
-  { text: "Type 'help' for commands or 'ls' to explore.", tone: 'muted' },
-]
+export const createInitialTerminalLines = (): TranscriptLine[] =>
+  appendTerminalLines(
+    [],
+    [
+      { text: 'Portfolio shell · read-only virtual filesystem', tone: 'accent' },
+      { text: "Type 'help' for commands or 'ls' to explore.", tone: 'muted' },
+    ]
+  )
 
 const resolveOpenCommand = (
   token: string,

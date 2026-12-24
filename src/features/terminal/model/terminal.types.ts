@@ -1,4 +1,4 @@
-import type { ThemeMode } from '@shared/types/common'
+import type { ThemeMode } from '@shared/types/common.types'
 import type {
   EducationItem,
   ProfileData,

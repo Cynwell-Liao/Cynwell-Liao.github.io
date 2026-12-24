@@ -51,8 +51,9 @@ policy.
 
 All editable portfolio and SEO data is centralized in `src/content/data/`. Start
 with its [configuration map](src/content/data/README.md), then follow the details
-below. Runtime Zod validation and build-time metadata validation reject malformed
-or unknown settings before deployment.
+below. Vite validates site metadata during the build. The app validates the other
+four JSON files when their modules load. Run `npm run check` to exercise both
+validation paths before deployment.
 
 ### Step 1 — Personal Information _(required)_
 
@@ -281,10 +282,10 @@ tooling boundaries, and deliberate non-goals.
 
 Import aliases:
 
-- `@app/*`
+- `@app` and `@app/*`
 - `@features/*`
 - `@shared/*`
-- `@content/*`
+- `@content` for consumers and `@content/*` inside the content module
 
 ## Open Source Governance
 

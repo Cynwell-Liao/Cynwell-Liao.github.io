@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useActiveSection } from './useActiveSection'
 
-import type { NavLink } from './nav.types'
+import type { NavLink } from './navigation.types'
 
 const links = [
   { href: '#about', label: 'About' },

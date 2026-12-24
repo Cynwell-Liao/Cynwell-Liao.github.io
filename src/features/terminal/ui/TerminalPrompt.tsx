@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 
 import { cn } from '@shared/lib/cn'
 
@@ -28,15 +28,23 @@ export function TerminalPrompt({
 }: TerminalPromptProps) {
   const [focused, setFocused] = useState(false)
 
+  const pendingPosition = useRef<number | null>(null)
+
+  // Apply the move after React commits the input value, before the next selection.
+  useLayoutEffect(() => {
+    const position = pendingPosition.current
+    if (position === null) return
+    pendingPosition.current = null
+    inputRef.current?.setSelectionRange(position, position)
+  }, [caret, inputRef])
+
   const resetCaret = () => {
     onCaretChange({ position: 0, scroll: 0, selected: false })
   }
 
   const moveCaret = (position: number) => {
+    pendingPosition.current = position
     onCaretChange({ position, scroll: 0, selected: false })
-    requestAnimationFrame(() => {
-      inputRef.current?.setSelectionRange(position, position)
-    })
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {

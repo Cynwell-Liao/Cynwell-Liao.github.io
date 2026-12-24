@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { SECTION_ID } from '@shared/lib/navigation'
 
-import type { NavLink } from './nav.types'
+import type { NavLink } from './navigation.types'
 
 type ActiveHref = NavLink['href'] | null
 interface Destination {

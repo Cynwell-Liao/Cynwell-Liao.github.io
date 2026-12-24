@@ -1,10 +1,10 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
-import type { ThemeMode } from '@shared/types/common'
+import type { ThemeMode } from '@shared/types/common.types'
 
 import { MAX_COMMAND_HISTORY, MAX_TERMINAL_OUTPUT_LINES } from './terminal'
-import { terminalTestProfile, terminalTestProjects } from './terminal.test-fixtures'
+import { terminalTestProfile, terminalTestProjects } from './terminal.fixture'
 import { useTerminalSession } from './useTerminalSession'
 
 function renderSession(effects?: {

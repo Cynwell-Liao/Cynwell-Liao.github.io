@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { getRequired } from '../../test/getRequired'
 
+import { createValidSkills } from './content.fixture'
 import { parseSkills } from './loadSkills'
-import { createValidSkills } from './testFixtures'
 
 const firstCategory = () => getRequired(createValidSkills(), 0, 'skill category')
 const firstSkill = () => getRequired(firstCategory().items, 0, 'skill item')

@@ -3,8 +3,8 @@ import { ZodError } from 'zod'
 
 import { getRequired } from '../../test/getRequired'
 
+import { createValidRawProfile } from './content.fixture'
 import { parseProfile } from './loadProfile'
-import { createValidRawProfile } from './testFixtures'
 
 describe('profile content', () => {
   it('maps a valid raw profile without exposing legacy display fields', () => {

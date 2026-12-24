@@ -2,10 +2,8 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
-import {
-  terminalTestProfile,
-  terminalTestProjects,
-} from '../model/terminal.test-fixtures'
+import { MAX_TERMINAL_OUTPUT_LINES } from '../model/terminal'
+import { terminalTestProfile, terminalTestProjects } from '../model/terminal.fixture'
 
 import { TerminalWindow } from './TerminalWindow'
 
@@ -178,6 +176,22 @@ describe('TerminalWindow', () => {
     expect(getTerminalInput()).toHaveValue('unfinished')
     expect(getTerminalInput()).toHaveFocus()
     expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('keeps retained log entries mounted as old output rolls off', () => {
+    renderTerminalWindow()
+    const input = getTerminalInput()
+    const form = input.form
+    if (!form) throw new Error('Missing terminal form')
+    const submit = (command: string) => {
+      fireEvent.change(input, { target: { value: command } })
+      fireEvent.submit(form)
+    }
+    for (let i = 0; i < MAX_TERMINAL_OUTPUT_LINES / 2; i++) submit('pwd')
+    submit('echo retained')
+    const entry = screen.getByText('retained')
+    submit('pwd')
+    expect(screen.getByText('retained')).toBe(entry)
   })
 
   it('clears terminal output', async () => {
@@ -402,6 +416,28 @@ describe('TerminalWindow', () => {
     expect(input).toHaveValue('help')
     await user.keyboard('{ArrowDown}')
     expect(input).toHaveValue('unfinished')
+  })
+
+  it('preserves a new selection made immediately after recalling a command', async () => {
+    renderTerminalWindow()
+    await submitCommand('pwd')
+    const input = getTerminalInput()
+    const frames: FrameRequestCallback[] = []
+    const animation = vi
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation((callback) => frames.push(callback))
+    try {
+      fireEvent.keyDown(input, { key: 'ArrowUp' })
+      expect(input).toHaveValue('pwd')
+      input.select()
+      act(() => {
+        for (const frame of frames) frame(0)
+      })
+      expect(input.selectionStart).toBe(0)
+      expect(input.selectionEnd).toBe(3)
+    } finally {
+      animation.mockRestore()
+    }
   })
 
   it('cancels a draft with Control-C without running it or recording it in history', async () => {

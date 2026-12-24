@@ -230,11 +230,15 @@ export function TerminalWindow(props: TerminalWindowProps) {
               setActive(true)
             }}
             onKeyDown={(event) => {
-              if (event.key === 'Escape' && mode !== 'windowed') {
+              if (event.key === 'Escape' && !event.defaultPrevented) {
                 event.preventDefault()
                 event.stopPropagation()
                 if (mode === 'fullscreen') toggleExpanded()
-                else restoreWindowed()
+                else if (mode === 'zoomed') restoreWindowed()
+                else {
+                  onClose()
+                  return
+                }
                 focusWindow()
               } else if (event.metaKey && event.key.toLowerCase() === 'm') {
                 event.preventDefault()
@@ -293,13 +297,13 @@ export function TerminalWindow(props: TerminalWindowProps) {
               ref={screenRef}
             >
               <div aria-label="Terminal output" className="terminal-output" role="log">
-                {session.lines.map((line, index) => (
+                {session.lines.map((line) => (
                   <div
                     className={cn(
                       'terminal-line',
                       getTerminalToneClass(line.tone ?? 'default')
                     )}
-                    key={`${line.text}-${String(index)}`}
+                    key={line.id}
                   >
                     {line.url ? (
                       <a

@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react'
+import { StrictMode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { getInitialTheme, useTheme } from './useTheme'
@@ -90,6 +91,18 @@ describe('useTheme', () => {
     })
 
     expect(result.current.theme).toBe('light')
+  })
+
+  it('persists each explicit toggle once under Strict Mode', () => {
+    mockSystemTheme(false)
+    const writes = vi.spyOn(Storage.prototype, 'setItem')
+    const { result } = renderHook(useTheme, { wrapper: StrictMode })
+    act(result.current.toggleTheme)
+    act(result.current.toggleTheme)
+    expect(writes.mock.calls).toEqual([
+      ['portfolio-theme', 'dark'],
+      ['portfolio-theme', 'light'],
+    ])
   })
 
   it('still updates the document when storage writes throw', () => {

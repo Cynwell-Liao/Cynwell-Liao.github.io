@@ -3,8 +3,8 @@ import { ZodError } from 'zod'
 
 import { getRequired } from '../../test/getRequired'
 
+import { createValidProjects } from './content.fixture'
 import { parseProjects } from './loadProjects'
-import { createValidProjects } from './testFixtures'
 
 describe('projects content', () => {
   it('parses and trims a valid project fixture', () => {

@@ -1,7 +1,10 @@
 # Portfolio configuration
 
-This directory is the single editable data boundary for a portfolio fork. The
-application and build both validate these JSON files before deployment.
+This directory is the single editable data boundary for a portfolio fork. Vite
+validates `site.json` at build time. The application validates the other four
+files when their modules load. Run `npm run check` before deployment to exercise
+all five files. A standalone production build only checks the site metadata
+against its schema.
 
 | File             | Configure                                                                    |
 | ---------------- | ---------------------------------------------------------------------------- |

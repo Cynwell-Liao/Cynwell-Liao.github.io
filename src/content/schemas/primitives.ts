@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from 'zod/mini'
 
 import { isIconKey } from '@shared/lib/icons/iconKeys'
 import type { IconKey } from '@shared/lib/icons/iconKeys'
@@ -7,24 +7,20 @@ import type { SectionFragment } from '@shared/lib/navigation'
 
 export const nonBlankTextSchema = z
   .string()
-  .trim()
-  .min(1, 'Must contain non-whitespace text')
+  .check(z.trim(), z.minLength(1, 'Must contain non-whitespace text'))
 
-export const httpsUrlSchema = nonBlankTextSchema
-  .pipe(z.url())
-  .refine((value) => new URL(value).protocol === 'https:', {
-    error: 'Must use the HTTPS protocol',
-  })
+export const httpsUrlSchema = z.pipe(
+  nonBlankTextSchema,
+  z.url({ protocol: /^https$/, error: 'Must use the HTTPS protocol' })
+)
 
-export const hexColorSchema = nonBlankTextSchema.regex(
-  /^#[0-9a-f]{6}$/iu,
-  'Must be a six-digit hexadecimal color'
+export const hexColorSchema = nonBlankTextSchema.check(
+  z.regex(/^#[0-9a-f]{6}$/iu, 'Must be a six-digit hexadecimal color')
 )
 
 export const positiveDimensionSchema = z
-  .number()
   .int('Must be a whole number')
-  .positive('Must be positive')
+  .check(z.positive('Must be positive'))
 
 export const navigationFragmentSchema = z.custom<SectionFragment>(
   isSectionFragment,

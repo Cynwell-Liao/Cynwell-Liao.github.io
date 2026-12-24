@@ -58,14 +58,28 @@ feature-name/
 Not every feature needs every directory. A small feature should remain small;
 empty layers and speculative abstractions are not added for symmetry.
 
+## Naming conventions
+
+Use kebab-case for feature folders and browser specs, such as `tech-stack/` and
+`dock-launch.spec.ts`. Shared UI folders match their PascalCase component names.
+Keep component styles and tests beside the component, using the same base name.
+
+Use camelCase for TypeScript utilities and the `use` prefix for hooks. Use
+`*.types.ts` for type modules, `*.schema.ts` for domain schemas, and
+`*.fixture.ts` for local test data. Shared factories live in `src/test/factories/`.
+
 ## Data flow
 
 ```text
 JSON -> Zod schema -> content loader -> App -> feature props -> UI
 ```
 
-Content loading is synchronous because the JSON is bundled at build time. Feature
-components receive explicit props and do not import personal content directly.
+Vite bundles the JSON at build time. Content loaders use Zod Mini to validate it
+synchronously at module initialization in the browser and tests. This keeps the
+schemas tree-shakeable. The build separately validates `site.json` in Node.js.
+Run `npm run check` to exercise both validation paths.
+
+Feature components receive explicit props and never import personal content.
 This keeps them testable with fixtures and prevents portfolio data from becoming
 an implicit global dependency.
 

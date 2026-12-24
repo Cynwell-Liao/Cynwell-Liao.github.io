@@ -12,7 +12,7 @@ import {
   MAX_TERMINAL_OUTPUT_LINES,
   resolveTerminalCommand,
 } from './terminal'
-import { terminalTestProfile, terminalTestProjects } from './terminal.test-fixtures'
+import { terminalTestProfile, terminalTestProjects } from './terminal.fixture'
 
 const profile = terminalTestProfile
 const projects = terminalTestProjects
@@ -277,7 +277,7 @@ describe('terminal', () => {
 
     const fullOutput = Array.from(
       { length: MAX_TERMINAL_OUTPUT_LINES },
-      (_, index) => ({ text: `line-${String(index + 1)}` })
+      (_, index) => ({ id: index, text: `line-${String(index + 1)}` })
     )
     const appendedOutput = appendTerminalLines(fullOutput, [
       { text: 'new-line-1' },

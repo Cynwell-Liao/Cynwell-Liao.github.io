@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-import type { ThemeMode } from '@shared/types/common'
+import type { ThemeMode } from '@shared/types/common.types'
 
 const THEME_STORAGE_KEY = 'portfolio-theme'
 
@@ -47,6 +47,10 @@ export const useTheme = () => {
   }, [theme])
 
   useEffect(() => {
+    if (!followsSystem) storeTheme(theme)
+  }, [followsSystem, theme])
+
+  useEffect(() => {
     if (!followsSystem) return
 
     const preference = window.matchMedia('(prefers-color-scheme: dark)')
@@ -61,11 +65,7 @@ export const useTheme = () => {
 
   const toggleTheme = () => {
     setFollowsSystem(false)
-    setTheme((currentTheme) => {
-      const nextTheme = currentTheme === 'dark' ? 'light' : 'dark'
-      storeTheme(nextTheme)
-      return nextTheme
-    })
+    setTheme((current) => (current === 'dark' ? 'light' : 'dark'))
   }
 
   const followSystemTheme = () => {
@@ -80,7 +80,6 @@ export const useTheme = () => {
 
   const setPreferredTheme = (nextTheme: ThemeMode) => {
     setFollowsSystem(false)
-    storeTheme(nextTheme)
     setTheme(nextTheme)
   }
 

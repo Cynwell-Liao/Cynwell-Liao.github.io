@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { getRequired } from '../../test/getRequired'
 
+import { createValidEducation } from './content.fixture'
 import { parseEducation } from './loadEducation'
-import { createValidEducation } from './testFixtures'
 
 describe('education content', () => {
   it('parses a valid education fixture', () => {

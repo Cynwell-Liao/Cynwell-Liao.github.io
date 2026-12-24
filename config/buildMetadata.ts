@@ -34,12 +34,7 @@ const siteMetadataSchema = z.strictObject({
   googleSiteVerification: nonBlankText,
   jobTitle: nonBlankText,
   worksFor: nonBlankText,
-  sameAs: z.array(
-    z
-      .string()
-      .url()
-      .refine((value) => new URL(value).protocol === 'https:')
-  ),
+  sameAs: z.array(z.url().refine((value) => new URL(value).protocol === 'https:')),
 })
 
 export interface SiteMetadata {

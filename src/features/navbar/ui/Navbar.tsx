@@ -5,11 +5,11 @@ import { FiMoon, FiSun } from 'react-icons/fi'
 import { cn } from '@shared/lib/cn'
 import { SECTION_ID } from '@shared/lib/navigation'
 import { usePointerFeedback } from '@shared/lib/pointer/usePointerFeedback'
-import type { ThemeMode } from '@shared/types/common'
+import type { ThemeMode } from '@shared/types/common.types'
 
 import { SectionNavigation } from './SectionNavigation'
 
-import type { NavLink } from '../model/nav.types'
+import type { NavLink } from '../model/navigation.types'
 
 interface NavbarProps {
   brandName: string

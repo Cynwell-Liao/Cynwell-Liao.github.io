@@ -191,7 +191,7 @@ describe('TerminalHost', () => {
     )
     await user.click(screen.getByRole('button', { name: 'Open terminal' }))
     await screen.findByRole('dialog', { name: 'Loaded terminal' })
-    await user.keyboard('{Escape}')
+    await user.click(screen.getByRole('button', { name: 'Close terminal' }))
     expect(screen.getByRole('button', { name: 'Open terminal' })).toHaveFocus()
   })
 })

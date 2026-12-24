@@ -4,7 +4,7 @@ import type { TerminalWindowProps } from '@features/terminal'
 
 import { loadTerminal } from './loadTerminal'
 
-import type { ComponentType } from 'react'
+import type { ComponentType, KeyboardEventHandler } from 'react'
 
 type TerminalLoadState =
   | { status: 'loading' }
@@ -28,6 +28,10 @@ function TerminalLoadError({
     closeRef.current?.focus()
   }, [])
 
+  const dismissOnEscape: KeyboardEventHandler<HTMLButtonElement> = (event) => {
+    if (event.key === 'Escape') onClose()
+  }
+
   const buttonClass =
     'rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-600 dark:border-slate-600 dark:focus-visible:outline-accent-300'
 
@@ -42,17 +46,24 @@ function TerminalLoadError({
         <div className="mt-5 flex flex-wrap gap-3">
           <button
             className={buttonClass}
+            onKeyDown={dismissOnEscape}
             onClick={onClose}
             ref={closeRef}
             type="button"
           >
             Close terminal
           </button>
-          <button className={buttonClass} onClick={onRetry} type="button">
+          <button
+            className={buttonClass}
+            onKeyDown={dismissOnEscape}
+            onClick={onRetry}
+            type="button"
+          >
             Retry
           </button>
           <button
             className={buttonClass}
+            onKeyDown={dismissOnEscape}
             onClick={() => {
               window.location.reload()
             }}
@@ -86,15 +97,22 @@ export function TerminalHost({ opener, onClose, ...terminalProps }: TerminalHost
   }, [attempt])
 
   useEffect(() => {
+    if (loadState.status !== 'loading') return
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !event.defaultPrevented) onClose()
     }
-    window.addEventListener('keydown', handleEscape)
+    opener.addEventListener('keydown', handleEscape)
     return () => {
-      window.removeEventListener('keydown', handleEscape)
-      opener.focus()
+      opener.removeEventListener('keydown', handleEscape)
     }
-  }, [onClose, opener])
+  }, [loadState.status, onClose, opener])
+
+  useEffect(
+    () => () => {
+      opener.focus()
+    },
+    [opener]
+  )
 
   if (loadState.status === 'ready') {
     return <loadState.Component {...terminalProps} onClose={onClose} />
