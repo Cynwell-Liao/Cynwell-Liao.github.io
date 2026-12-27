@@ -100,6 +100,17 @@ describe('CertificationMarquee', () => {
     }
   })
 
+  it('shows the credential name while loading and replaces it with the badge', () => {
+    const { badges } = renderMarquee()
+    const badge = getBadge(badges, 0)
+    const image = badge.querySelector('img')
+    if (!image) throw new Error('Missing badge image')
+    expect(badge).toHaveTextContent(image.alt)
+    fireEvent.load(image)
+    expect(badge).not.toHaveTextContent(image.alt)
+    expect(image).toBeVisible()
+  })
+
   it('shows a readable fallback when a remote image fails', () => {
     renderMarquee()
 

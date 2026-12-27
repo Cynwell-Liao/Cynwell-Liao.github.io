@@ -61,7 +61,9 @@ function CertificationBadge({
   fetchPriority: 'auto' | 'high' | 'low'
   isClone: boolean
 }) {
-  const [hasImageError, setHasImageError] = useState(false)
+  const [imageState, setImageState] = useState<'loading' | 'loaded' | 'error'>(
+    'loading'
+  )
   const { pointerActive, pointerFeedbackHandlers } = usePointerFeedback()
 
   return (
@@ -75,20 +77,25 @@ function CertificationBadge({
       tabIndex={isClone ? -1 : undefined}
       target="_blank"
     >
-      {hasImageError ? (
-        <span className="flex h-[100px] w-[100px] items-center justify-center p-3 text-center text-xs font-medium text-slate-700 dark:text-slate-200">
+      {imageState !== 'loaded' && (
+        <span className="flex h-[100px] w-[100px] items-center justify-center p-1 text-center text-xs leading-tight font-medium wrap-anywhere text-slate-700 dark:text-slate-200">
           {certification.imageAlt}
         </span>
-      ) : (
+      )}
+      {imageState !== 'error' && (
         <img
           alt={isClone ? '' : certification.imageAlt}
           className="hero-cert-marquee__badge-image"
+          data-loading={imageState === 'loading' || undefined}
           decoding="async"
           fetchPriority={fetchPriority}
           height={certification.imageHeight ?? 100}
           loading="eager"
           onError={() => {
-            setHasImageError(true)
+            setImageState('error')
+          }}
+          onLoad={() => {
+            setImageState('loaded')
           }}
           referrerPolicy="no-referrer"
           src={certification.imageUrl}
@@ -131,31 +138,57 @@ export function CertificationMarquee({
 }: CertificationMarqueeProps) {
   const viewportRef = useRef<HTMLDivElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
-  const [pause, setPause] = useState<{ offset: number; wraps: boolean } | null>(null)
-  const paused = pause !== null
+  const [pauseOffset, setPauseOffset] = useState<number | null>(null)
+  const paused = pauseOffset !== null
+  const initialScroll = useRef<number | null>(null)
 
   function togglePause() {
     const track = trackRef.current
     const viewport = viewportRef.current
     if (!track || !viewport) return
-    if (paused) {
-      setPause(null)
-      return
-    }
-    // Carry the translated position into native scrolling. Keep the second set
-    // only if the viewport spans the end of the loop.
-    const bounds = track.getBoundingClientRect()
-    const frame = viewport.getBoundingClientRect()
-    const offset = Math.max(0, track.offsetLeft + frame.left - bounds.left)
-    setPause({
-      offset,
-      wraps: bounds.left + bounds.width / 2 < frame.right && offset > 0,
-    })
+    const origin = viewport.getBoundingClientRect().left + track.offsetLeft
+    setPauseOffset(paused ? null : origin - track.getBoundingClientRect().left)
   }
 
   useLayoutEffect(() => {
-    if (viewportRef.current) viewportRef.current.scrollLeft = pause?.offset ?? 0
-  }, [pause])
+    const viewport = viewportRef.current
+    const track = trackRef.current
+    if (!viewport || !track) return
+    // The middle set is the accessible original. Keep the animation timeline
+    // frozen while native scrolling moves independently across its two copies.
+    if (pauseOffset === null) {
+      viewport.scrollLeft = 0
+      return
+    }
+    const target = track.getBoundingClientRect().width / 3 + pauseOffset
+    viewport.scrollLeft = target
+    initialScroll.current = viewport.scrollLeft
+    // Native scrolling rounds to device pixels and clamps at the start of entry.
+    track.style.translate = String(viewport.scrollLeft - target) + 'px'
+    track.toggleAttribute('data-entering', pauseOffset < 0)
+    return () => {
+      track.style.removeProperty('translate')
+      track.removeAttribute('data-entering')
+    }
+  }, [pauseOffset])
+
+  function loopScroll() {
+    const viewport = viewportRef.current
+    const track = trackRef.current
+    if (!viewport || !track || viewport.scrollLeft === initialScroll.current) return
+    if (initialScroll.current !== null) {
+      initialScroll.current = null
+      track.removeAttribute('data-entering')
+      track.style.removeProperty('translate')
+    }
+    const width = track.getBoundingClientRect().width / 3
+    const left = viewport.scrollLeft
+    // Recenter by a whole set before the viewport reaches either end.
+    const buffer = width / 4
+    if (left < buffer) viewport.scrollLeft += width
+    else if (left > viewport.scrollWidth - viewport.clientWidth - buffer)
+      viewport.scrollLeft -= width
+  }
 
   const action = paused
     ? 'Resume certification scrolling'
@@ -219,14 +252,15 @@ export function CertificationMarquee({
           className="hero-cert-marquee__viewport"
           onBlur={paused ? undefined : resetScrollOnBlur}
           onFocus={revealFocusedBadge}
+          onScroll={paused ? loopScroll : undefined}
           ref={viewportRef}
         >
           <div
             className="hero-cert-marquee__track"
             ref={trackRef}
             data-paused={paused || undefined}
-            data-wraps={pause?.wraps || undefined}
           >
+            {paused && <CertificationList certifications={certifications} isClone />}
             <CertificationList certifications={certifications} />
             <CertificationList certifications={certifications} isClone />
           </div>

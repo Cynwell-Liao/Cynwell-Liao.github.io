@@ -32,7 +32,7 @@
 }
 
 @utility hero-cert-marquee__badge-link {
-  @apply block shrink-0 rounded-lg transition-transform duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-600 dark:focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-50 dark:focus-visible:ring-offset-slate-950;
+  @apply relative block shrink-0 rounded-lg transition-transform duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-600 dark:focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-50 dark:focus-visible:ring-offset-slate-950;
   line-height: 0;
   scroll-margin-block: 6rem;
 }
@@ -46,6 +46,12 @@
   height: 100px;
   object-fit: contain;
   width: 100px;
+
+  &[data-loading] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+  }
 }
 
 @keyframes hero-cert-marquee-scroll {
@@ -83,6 +89,10 @@
  * decorative edge fade, so keep the continuous track on an unmasked layer.
  */
 @media (hover: none) and (pointer: coarse) {
+  .hero-cert-marquee__track {
+    animation: hero-cert-marquee-scroll 24s linear infinite reverse;
+  }
+
   .hero-cert-marquee__viewport {
     -webkit-mask-image: none;
     mask-image: none;
@@ -90,37 +100,26 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .hero-cert-marquee__track[data-paused] {
-    animation-play-state: paused;
+  .hero-cert-marquee:has(:focus-visible, [data-paused]) .hero-cert-marquee__viewport {
+    overflow-x: auto;
+    mask-image: none;
+    overscroll-behavior-x: contain;
   }
 
-  .hero-cert-marquee:has(:focus-visible, [data-paused]) {
-    .hero-cert-marquee__viewport {
-      overflow-x: auto;
-      mask-image: none;
+  .hero-cert-marquee__track[data-paused] {
+    animation-play-state: paused;
+    transform: none !important;
+    min-width: 300%;
+
+    &[data-entering] > :first-child {
+      visibility: hidden;
     }
+  }
 
-    .hero-cert-marquee__track {
-      &:not([data-wraps]) {
-        min-width: 100%;
-      }
-
-      &:not([data-paused]) {
-        animation: none;
-      }
-
-      /* Show the original list for manual browsing without restarting the timeline. */
-      &[data-paused] {
-        transform: none !important;
-      }
-    }
-
-    .hero-cert-marquee__set {
-      flex-wrap: nowrap;
-    }
-
-    .hero-cert-marquee__track:not([data-wraps])
-      > .hero-cert-marquee__set[data-clone='true'] {
+  .hero-cert-marquee__track:not([data-paused]):has(:focus-visible) {
+    min-width: 100%;
+    animation: none;
+    .hero-cert-marquee__set[data-clone='true'] {
       display: none;
     }
   }

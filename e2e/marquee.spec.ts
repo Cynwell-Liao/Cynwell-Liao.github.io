@@ -107,38 +107,69 @@ test('a mouse-like pointer zooms certifications when the device reports no hover
   await expect(badge).toHaveCSS('transform', 'none')
 })
 
-test('pausing during entry makes all badges available for manual scrolling @mobile', async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await page.goto('/')
-  const { viewport, track, badges, pauseButton } = marqueeElements(page)
-  await track.evaluate((element) => {
-    for (const animation of element.getAnimations()) animation.currentTime = 0
-  })
-  await pauseButton.click()
-  await expect(badges.first()).toBeInViewport({ ratio: 1 })
-  await expect(viewport).toHaveCSS('overflow-x', 'auto')
-  await viewport.evaluate((element) => {
-    element.scrollLeft = element.scrollWidth
-  })
-  await expect(badges.last()).toBeInViewport({ ratio: 1 })
-  await page.getByRole('button', { name: 'Resume certification scrolling' }).click()
-  await expectScrollReset(viewport)
-})
+for (const phase of ['entry', 'midway', 'wrap'] as const) {
+  test(
+    'certifications resume from the pause point after manual scrolling during ' +
+      phase +
+      (phase === 'entry' ? ' @desktop' : ''),
+    async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' })
+      await page.goto('/')
+      const { viewport, track, badges, pauseButton } = marqueeElements(page)
+      await pauseButton.scrollIntoViewIfNeeded()
+      // Hold the animation clock at the same frame across both clicks.
+      await track.evaluate((element, phase) => {
+        const animations = element.getAnimations()
+        const entry = Math.max(
+          ...animations.map((a) => a.effect?.getTiming().delay ?? 0)
+        )
+        const time =
+          phase === 'entry' ? entry / 2 : entry + (phase === 'midway' ? 12_000 : 22_000)
+        for (const animation of animations) {
+          animation.playbackRate = 0
+          animation.currentTime = time
+        }
+      }, phase)
+      const badge = badges.first()
+      const position = await badgePosition(badge)
+      await pauseButton.click()
+      await expect(viewport).toHaveCSS('overflow-x', 'auto')
+      expect(Math.abs((await badgePosition(badge)) - position)).toBeLessThan(1)
+      await viewport.evaluate((element) => {
+        element.scrollLeft += 90
+      })
+      expect(Math.abs((await badgePosition(badge)) - position)).toBeGreaterThan(50)
+      await page.getByRole('button', { name: 'Resume certification scrolling' }).click()
+      await expectScrollReset(viewport)
+      expect(Math.abs((await badgePosition(badge)) - position)).toBeLessThan(1)
+      await track.evaluate((element) => {
+        for (const animation of element.getAnimations()) animation.playbackRate = 1
+      })
+      await expectMovingLeft(badge, position)
+    }
+  )
+}
 
-test('pausing midway keeps the visible certification in place @mobile', async ({
+test('paused certifications scroll across both ends without a gap', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/')
-  const { track, badges, pauseButton } = marqueeElements(page)
-  await pauseButton.scrollIntoViewIfNeeded()
+  const { viewport, track, pauseButton, originals } = marqueeElements(page)
   await seekContinuousScroll(track, 12_000)
-  const middle = badges.nth(Math.floor((await badges.count()) / 2) + 1)
-  await expect(middle).toBeInViewport({ ratio: 1 })
   await pauseButton.click()
-  await expect(middle).toBeInViewport({ ratio: 1 })
+  const width = await originals.evaluate(
+    (element) => element.getBoundingClientRect().width
+  )
+  for (const end of ['start', 'end'] as const) {
+    const edge = await viewport.evaluate((element, end) => {
+      element.scrollLeft = end === 'start' ? 0 : element.scrollWidth
+      return element.scrollLeft
+    }, end)
+    await expect
+      .poll(() => viewport.evaluate((element) => element.scrollLeft))
+      .toBeCloseTo(edge + (end === 'start' ? width : -width), 0)
+  }
 })
 
 test('certification scrolling stays paused through keyboard navigation until resumed', async ({
@@ -245,6 +276,32 @@ test('the first certification enters from the right before continuous scrolling 
     .toBe(true)
 })
 
+test('touch devices show moving credential names while badge images are pending @mobile', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  let releaseImages: (() => void) | undefined
+  const pending = new Promise<void>((resolve) => {
+    releaseImages = resolve
+  })
+  await page.route(/^https:/u, async (route) => {
+    if (route.request().resourceType() === 'image') await pending
+    await route.fallback()
+  })
+  const { badges } = marqueeElements(page)
+  const first = badges.first()
+  try {
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
+    await expect(first).toBeInViewport()
+    await expect(first).toHaveText(/\S/)
+    await expectMovingLeft(first)
+  } finally {
+    releaseImages?.()
+  }
+  await expect(first.getByRole('img')).toHaveCSS('opacity', '1')
+  await expectMovingLeft(first)
+})
+
 test('touch-tablet certification scrolling avoids the masked WebKit compositing path @mobile', async ({
   page,
 }) => {
@@ -254,11 +311,8 @@ test('touch-tablet certification scrolling avoids the masked WebKit compositing 
 
   const { viewport, track } = marqueeElements(page)
   await expect(viewport).toHaveCSS('mask-image', 'none')
-  await expect(track).toHaveCSS(
-    'animation-name',
-    'hero-cert-marquee-enter, hero-cert-marquee-scroll'
-  )
-  await expect(track).toHaveCSS('animation-direction', 'normal, reverse')
+  await expect(track).toHaveCSS('animation-name', 'hero-cert-marquee-scroll')
+  await expect(track).toHaveCSS('animation-delay', '0s')
   await expect(track).toHaveCSS('will-change', 'auto')
 })
 
