@@ -182,6 +182,7 @@ export function CertificationMarquee({
           aria-label={action}
           className="-m-2 inline-flex shrink-0 cursor-pointer p-2 text-xs hover:text-accent-600 focus-visible:outline-2 focus-visible:outline-offset-[-4px] motion-reduce:hidden dark:hover:text-accent-100"
           onClick={() => {
+            if (paused && viewportRef.current) viewportRef.current.scrollLeft = 0
             setPaused((current) => !current)
           }}
           title={action}
@@ -193,7 +194,7 @@ export function CertificationMarquee({
       <div className="glass-panel hero-cert-marquee">
         <div
           className="hero-cert-marquee__viewport"
-          onBlur={resetScrollOnBlur}
+          onBlur={paused ? undefined : resetScrollOnBlur}
           onFocus={revealFocusedBadge}
           ref={viewportRef}
         >

@@ -28,8 +28,6 @@ const aboutSchema = z.strictObject({
 })
 
 const heroSchema = z.strictObject({
-  terminalPath: nonBlankTextSchema,
-  terminalDirectories: z.array(nonBlankTextSchema).check(z.minLength(1)),
   certificationsHeading: nonBlankTextSchema,
 })
 

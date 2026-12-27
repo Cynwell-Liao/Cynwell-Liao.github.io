@@ -1,1 +1,1 @@
-export { cardReveal } from './cardReveal'
+export { useCardReveal, useReveal } from './useReveal'

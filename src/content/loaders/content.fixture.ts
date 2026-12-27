@@ -53,8 +53,6 @@ export const createValidRawProfile = () => ({
     paragraphs: ['I value clear contracts.', 'I test observable behavior.'],
   },
   hero: {
-    terminalPath: '~/example',
-    terminalDirectories: ['projects', 'skills'],
     certificationsHeading: 'Certifications',
   },
   certifications: [

@@ -41,7 +41,7 @@ function App() {
   return (
     <LazyMotion features={domAnimation}>
       <MotionConfig reducedMotion="user">
-        <div className="relative overflow-x-clip pb-20">
+        <div className="relative overflow-x-clip pb-20" inert={terminalFullscreen}>
           <a
             className="fixed top-3 left-3 z-[100] -translate-y-20 rounded-lg bg-slate-950 px-4 py-3 text-sm font-semibold text-white shadow-lg transition-transform focus:translate-y-0 focus:outline-none focus:ring-2 focus:ring-accent-400 focus:ring-offset-2 dark:bg-white dark:text-slate-950"
             href="#main-content"
@@ -94,35 +94,35 @@ function App() {
             />
           </main>
           <Footer name={profile.name} repositoryUrl={profile.repositoryUrl} />
-          <DesktopDock
-            fullscreen={terminalFullscreen}
-            githubUrl={profile.githubUrl}
-            linkedinUrl={profile.linkedinUrl}
-            terminalMinimized={terminalMinimized}
-            terminalOpen={terminalOpener !== null}
-            onOpenTerminal={openTerminal}
-            onRestoreTerminal={activateTerminal}
-            onQuitTerminal={closeTerminal}
-          />
-          {terminalOpener ? (
-            <TerminalHost
-              activationRequest={terminalActivation}
-              education={education}
-              opener={terminalOpener}
-              onClose={closeTerminal}
-              onFollowSystemTheme={followSystemTheme}
-              onSetTheme={setPreferredTheme}
-              onMinimizedChange={setTerminalMinimized}
-              onFullscreenChange={setTerminalFullscreen}
-              onToggleTheme={toggleTheme}
-              profile={profile}
-              projects={projects}
-              skillCategories={skillCategories}
-              theme={theme}
-              version={import.meta.env.VITE_APP_VERSION}
-            />
-          ) : null}
         </div>
+        <DesktopDock
+          fullscreen={terminalFullscreen}
+          githubUrl={profile.githubUrl}
+          linkedinUrl={profile.linkedinUrl}
+          terminalMinimized={terminalMinimized}
+          terminalOpen={terminalOpener !== null}
+          onOpenTerminal={openTerminal}
+          onRestoreTerminal={activateTerminal}
+          onQuitTerminal={closeTerminal}
+        />
+        {terminalOpener ? (
+          <TerminalHost
+            activationRequest={terminalActivation}
+            education={education}
+            opener={terminalOpener}
+            onClose={closeTerminal}
+            onFollowSystemTheme={followSystemTheme}
+            onSetTheme={setPreferredTheme}
+            onMinimizedChange={setTerminalMinimized}
+            onFullscreenChange={setTerminalFullscreen}
+            onToggleTheme={toggleTheme}
+            profile={profile}
+            projects={projects}
+            skillCategories={skillCategories}
+            theme={theme}
+            version={import.meta.env.VITE_APP_VERSION}
+          />
+        ) : null}
       </MotionConfig>
     </LazyMotion>
   )

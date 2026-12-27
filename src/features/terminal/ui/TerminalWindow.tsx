@@ -111,7 +111,8 @@ export function TerminalWindow(props: TerminalWindowProps) {
     return undefined
   }, [minimized, handledActivation])
 
-  useEffect(() => {
+  // Synchronize background interactivity before the new window mode is painted.
+  useLayoutEffect(() => {
     onFullscreenChange?.(mode === 'fullscreen' && !minimized)
   }, [mode, minimized, onFullscreenChange])
 

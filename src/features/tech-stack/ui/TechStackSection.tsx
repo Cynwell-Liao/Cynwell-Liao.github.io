@@ -4,7 +4,7 @@ import { createElement, useLayoutEffect, useRef } from 'react'
 import { getBrandColorStyle } from '@shared/lib/brand'
 import { cn } from '@shared/lib/cn'
 import { resolveIcon } from '@shared/lib/icons'
-import { cardReveal } from '@shared/lib/motion'
+import { useCardReveal } from '@shared/lib/motion'
 import { SECTION_ID } from '@shared/lib/navigation'
 import { usePointerFeedback } from '@shared/lib/pointer/usePointerFeedback'
 import { SectionHeading } from '@shared/ui/SectionHeading'
@@ -70,7 +70,7 @@ function TechStackCard({
 
   return (
     <m.article
-      {...cardReveal(categoryIndex * 0.1)}
+      {...useCardReveal(categoryIndex * 0.1)}
       className="tech-stack-card glass-panel mb-6 w-full break-inside-avoid p-8"
       data-pointer-hover={pointerActive}
       ref={registerCard}

@@ -3,6 +3,45 @@ import { expect, test } from './fixtures'
 
 const terminalAsset = /\/assets\/terminal-[^/]+\.js$/u
 
+test('full screen removes the covered page from keyboard navigation and restores it on exit', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  const main = page.getByRole('main')
+  const dialog = page.getByRole('dialog', { name: 'Terminal' })
+  const dock = page.getByRole('navigation', { name: 'Application Dock' })
+  const enter = dialog.getByRole('button', { name: 'Enter full screen' })
+  const exit = dialog.getByRole('button', { name: 'Exit full screen' })
+  await dock.getByRole('button', { name: 'Terminal', exact: true }).click()
+  await enter.click()
+  await expect(exit).toBeVisible()
+  await expect(dialog.getByRole('textbox')).toBeFocused()
+  for (const key of ['Tab', 'Tab', 'Shift+Tab', 'Shift+Tab']) {
+    await page.keyboard.press(key)
+    const covered = await page.evaluate(
+      () =>
+        document.activeElement?.closest(
+          'header,main,footer,a[href="#main-content"]'
+        ) !== null
+    )
+    expect(covered).toBe(false)
+  }
+  await dialog.getByRole('button', { name: 'Minimize terminal' }).click()
+  await expect(dialog).toBeHidden()
+  await main.focus()
+  await expect(main).toBeFocused()
+  await dock.getByRole('button', { name: 'Restore terminal' }).click()
+  await expect(exit).toBeVisible()
+  await main.focus()
+  await expect(dialog.getByRole('textbox')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(enter).toBeVisible()
+  await expect(dialog.getByRole('textbox')).toBeFocused()
+  await main.focus()
+  await expect(main).toBeFocused()
+})
+
 test('portfolio shell completes real paths and restores commands from history @desktop', async ({
   page,
 }) => {

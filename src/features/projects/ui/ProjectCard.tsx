@@ -2,7 +2,7 @@ import { m } from 'framer-motion'
 import { FiExternalLink, FiGithub } from 'react-icons/fi'
 
 import { getMotionBrandColorStyle } from '@shared/lib/brand'
-import { cardReveal } from '@shared/lib/motion'
+import { useCardReveal } from '@shared/lib/motion'
 import { usePointerFeedback } from '@shared/lib/pointer/usePointerFeedback'
 import { BrandHeading } from '@shared/ui/BrandHeading'
 
@@ -27,7 +27,7 @@ export function ProjectCard({
 
   return (
     <m.article
-      {...cardReveal(revealDelay)}
+      {...useCardReveal(revealDelay)}
       {...(project.logoColor
         ? { style: getMotionBrandColorStyle(project.logoColor) }
         : {})}

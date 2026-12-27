@@ -107,6 +107,26 @@ test('a mouse-like pointer zooms certifications when the device reports no hover
   await expect(badge).toHaveCSS('transform', 'none')
 })
 
+test('pausing during entry makes all badges available for manual scrolling @mobile', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  const { viewport, track, badges, pauseButton } = marqueeElements(page)
+  await track.evaluate((element) => {
+    for (const animation of element.getAnimations()) animation.currentTime = 0
+  })
+  await pauseButton.click()
+  await expect(badges.first()).toBeInViewport({ ratio: 1 })
+  await expect(viewport).toHaveCSS('overflow-x', 'auto')
+  await viewport.evaluate((element) => {
+    element.scrollLeft = element.scrollWidth
+  })
+  await expect(badges.last()).toBeInViewport({ ratio: 1 })
+  await page.getByRole('button', { name: 'Resume certification scrolling' }).click()
+  await expectScrollReset(viewport)
+})
+
 test('certification scrolling stays paused through keyboard navigation until resumed', async ({
   page,
   browserName,

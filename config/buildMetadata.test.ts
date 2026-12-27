@@ -54,6 +54,18 @@ describe('build metadata helpers', () => {
     )
   })
 
+  it('treats dollar sequences and placeholder-like content as literal metadata', () => {
+    const name = 'R$&D $$ __SITE_TITLE__'
+    const structuredDataJson = JSON.stringify({ name })
+    expect(
+      injectSiteMetadata('__SITE_NAME__|__SITE_STRUCTURED_DATA__', {
+        ...metadata,
+        name,
+        structuredDataJson,
+      })
+    ).toBe(`R$&amp;D $$ __SITE_TITLE__|${structuredDataJson}`)
+  })
+
   it('fails when a template contains an unsupported placeholder', () => {
     expect(() => injectSiteMetadata('__SITE_UNKNOWN__', metadata)).toThrow(
       'Unresolved HTML metadata placeholders: __SITE_UNKNOWN__'
@@ -141,8 +153,43 @@ describe('build metadata helpers', () => {
     }
   )
 
-  it('rejects malformed versions, unsafe URLs, and unknown metadata keys', () => {
-    const packagePath = writeTemporaryJson('package.json', { version: 'latest' })
+  it.each(['latest', '01.2.3', '1.2.3-..', '1.2.3-beta.01', '1.2.3+build..1'])(
+    'rejects malformed version %s',
+    (version) => {
+      const file = writeTemporaryJson('package.json', { version })
+      expect(() => readAppVersion(file)).toThrow(/must be a semantic version/)
+    }
+  )
+
+  it('preserves a prefixed prerelease with numeric build identifiers', () => {
+    const version = 'v1.2.3-beta.1+build.001'
+    expect(readAppVersion(writeTemporaryJson('package.json', { version }))).toBe(
+      version
+    )
+  })
+
+  it.each(['broken', 'http://example.com'])(
+    'identifies the invalid social URL %s',
+    (url) => {
+      const file = writeTemporaryJson('site.json', {
+        name: metadata.name,
+        title: metadata.title,
+        description: metadata.description,
+        keywords: metadata.keywords,
+        googleSiteVerification: metadata.googleSiteVerification,
+        siteUrl: metadata.siteUrl,
+        ogImage: metadata.ogImageUrl,
+        jobTitle: 'Engineer',
+        worksFor: 'Example',
+        sameAs: ['https://example.com', url],
+      })
+      expect(() => readSiteMetadata(file)).toThrow(
+        /content\/data\/site\.json is invalid[\s\S]*sameAs\[1\]/
+      )
+    }
+  )
+
+  it('rejects unsafe URLs and unknown metadata keys', () => {
     const metadataPath = writeTemporaryJson('site.json', {
       name: 'Ada Lovelace',
       siteUrl: 'http://example.com',
@@ -153,7 +200,6 @@ describe('build metadata helpers', () => {
       unexpected: true,
     })
 
-    expect(() => readAppVersion(packagePath)).toThrow('package.json is invalid')
     expect(() => readSiteMetadata(metadataPath)).toThrow(
       'content/data/site.json is invalid'
     )

@@ -6,11 +6,13 @@ import { z } from 'zod'
 const repositoryRoot = process.cwd()
 
 const nonBlankText = z.string().trim().min(1)
+// SemVer 2.0.0 grammar with the optional v prefix accepted by readAppVersion.
+// https://semver.org/spec/v2.0.0.html#is-there-a-suggested-regular-expression-regex-to-check-a-semver-string
+const semanticVersion =
+  /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/u
+
 const packageJsonSchema = z.object({
-  version: nonBlankText.regex(
-    /^v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/,
-    'must be a semantic version'
-  ),
+  version: nonBlankText.regex(semanticVersion, 'must be a semantic version'),
 })
 const siteMetadataSchema = z.strictObject({
   name: nonBlankText,
@@ -34,7 +36,9 @@ const siteMetadataSchema = z.strictObject({
   googleSiteVerification: nonBlankText,
   jobTitle: nonBlankText,
   worksFor: nonBlankText,
-  sameAs: z.array(z.url().refine((value) => new URL(value).protocol === 'https:')),
+  sameAs: z.array(
+    z.url({ protocol: /^https$/, error: 'must be an absolute HTTPS URL' })
+  ),
 })
 
 export interface SiteMetadata {
@@ -151,21 +155,17 @@ export const injectSiteMetadata = (html: string, metadata: SiteMetadata): string
     ['__SITE_GOOGLE_VERIFICATION__', metadata.googleSiteVerification],
   ])
 
-  let transformedHtml = html
-  for (const [placeholder, value] of replacements) {
-    transformedHtml = transformedHtml.replaceAll(placeholder, escapeHtml(value))
-  }
-  transformedHtml = transformedHtml.replaceAll(
-    '__SITE_STRUCTURED_DATA__',
-    metadata.structuredDataJson
-  )
-
-  const unresolvedPlaceholders = [
-    ...new Set(transformedHtml.match(/__[A-Z][A-Z0-9_]*__/g) ?? []),
-  ]
-  if (unresolvedPlaceholders.length > 0) {
+  const unresolved = new Set<string>()
+  const transformedHtml = html.replace(/__[A-Z][A-Z0-9_]*?__/g, (placeholder) => {
+    if (placeholder === '__SITE_STRUCTURED_DATA__') return metadata.structuredDataJson
+    const value = replacements.get(placeholder)
+    if (value !== undefined) return escapeHtml(value)
+    unresolved.add(placeholder)
+    return placeholder
+  })
+  if (unresolved.size > 0) {
     throw new Error(
-      `Unresolved HTML metadata placeholders: ${unresolvedPlaceholders.join(', ')}`
+      `Unresolved HTML metadata placeholders: ${[...unresolved].join(', ')}`
     )
   }
 

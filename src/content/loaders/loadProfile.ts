@@ -27,8 +27,6 @@ const composeProfile = (raw: RawProfileData): ProfileData => ({
   aboutHeadingLead: raw.about.headingLead,
   aboutHeadingAccent: raw.about.headingAccent,
   aboutIntro: raw.about.intro,
-  heroTerminalPath: raw.hero.terminalPath,
-  heroTerminalDirectories: raw.hero.terminalDirectories,
   heroCertificationsHeading: raw.hero.certificationsHeading,
   heroCertifications: raw.certifications,
 })

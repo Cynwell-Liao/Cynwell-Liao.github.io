@@ -19,8 +19,6 @@ export interface ProfileData {
   readonly githubUrl: string
   readonly repositoryUrl: string
   readonly linkedinUrl: string
-  readonly heroTerminalPath: string
-  readonly heroTerminalDirectories: readonly string[]
   readonly heroCertificationsHeading: string
   readonly heroCertifications: readonly CertificationItem[]
   readonly aboutHeadingLead: string

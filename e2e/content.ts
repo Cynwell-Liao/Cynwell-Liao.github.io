@@ -14,7 +14,7 @@ export const profile = z
     title: z.string(),
     githubUrl: z.string(),
     linkedinUrl: z.string(),
-    hero: z.object({ terminalPath: z.string(), certificationsHeading: z.string() }),
+    hero: z.object({ certificationsHeading: z.string() }),
     labels: z.object({ projectLiveLabel: z.string(), projectSourceLabel: z.string() }),
     navLinks: z.array(z.object({ label: z.string(), href: z.string() })).min(1),
     certifications: z

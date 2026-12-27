@@ -1,5 +1,6 @@
 import { m } from 'framer-motion'
 
+import { useReveal } from '@shared/lib/motion'
 import { SECTION_ID } from '@shared/lib/navigation'
 import { usePointerFeedback } from '@shared/lib/pointer/usePointerFeedback'
 import { SectionHeading } from '@shared/ui/SectionHeading'
@@ -17,6 +18,7 @@ export function AboutSection({
   intro,
   paragraphs,
 }: AboutSectionProps) {
+  const reveal = useReveal('x', 20)
   const { pointerActive, pointerFeedbackHandlers } = usePointerFeedback()
 
   return (
@@ -54,11 +56,9 @@ export function AboutSection({
               {paragraphs.map((paragraph, idx) => (
                 <m.p
                   className="body-copy text-slate-700 dark:text-slate-300"
-                  initial={{ opacity: 0, x: 20 }}
+                  {...reveal}
                   key={`${String(idx)}-${paragraph}`}
                   transition={{ duration: 0.6, delay: idx * 0.2 }}
-                  viewport={{ once: true, amount: 0.35 }}
-                  whileInView={{ opacity: 1, x: 0 }}
                 >
                   {paragraph}
                 </m.p>

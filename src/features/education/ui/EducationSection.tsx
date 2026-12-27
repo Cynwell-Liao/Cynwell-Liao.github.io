@@ -2,7 +2,7 @@ import { m } from 'framer-motion'
 
 import { getMotionBrandColorStyle } from '@shared/lib/brand'
 import { cn } from '@shared/lib/cn'
-import { cardReveal } from '@shared/lib/motion'
+import { useCardReveal } from '@shared/lib/motion'
 import { SECTION_ID } from '@shared/lib/navigation'
 import { usePointerFeedback } from '@shared/lib/pointer/usePointerFeedback'
 import { BrandHeading } from '@shared/ui/BrandHeading'
@@ -23,7 +23,7 @@ function EducationCard({ item, index }: { item: EducationItem; index: number }) 
 
   return (
     <m.article
-      {...cardReveal(index * 0.15)}
+      {...useCardReveal(index * 0.15)}
       {...(item.color ? { style: getMotionBrandColorStyle(item.color) } : {})}
       className={cn(
         'glass-panel flex flex-col p-8',

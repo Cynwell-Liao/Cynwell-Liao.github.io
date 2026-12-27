@@ -59,10 +59,10 @@
 
 @keyframes hero-cert-marquee-enter {
   from {
-    translate: var(--hero-cert-marquee-entry-distance, 100vw) 0;
+    transform: translateX(var(--hero-cert-marquee-entry-distance, 100vw));
   }
   to {
-    translate: 0 0;
+    transform: translateX(0);
   }
 }
 
@@ -94,7 +94,7 @@
     animation-play-state: paused;
   }
 
-  .hero-cert-marquee:has(:focus-visible) {
+  .hero-cert-marquee:has(:focus-visible, [data-paused]) {
     .hero-cert-marquee__viewport {
       overflow-x: auto;
       mask-image: none;
@@ -107,16 +107,14 @@
         animation: none;
       }
 
-      /* Reveal keyboard targets without resetting the paused animation timeline. */
+      /* Show the original list for manual browsing without restarting the timeline. */
       &[data-paused] {
         transform: none !important;
-        translate: none !important;
       }
     }
 
     .hero-cert-marquee__set {
       flex-wrap: nowrap;
-      padding-right: 0;
     }
 
     .hero-cert-marquee__set[data-clone='true'] {

@@ -18,8 +18,6 @@ describe('profile content', () => {
         githubUrl: 'https://github.com/example-engineer',
         repositoryUrl: 'https://github.com/example-engineer/portfolio',
         linkedinUrl: 'https://www.linkedin.com/in/example-engineer',
-        heroTerminalPath: '~/example',
-        heroTerminalDirectories: ['projects', 'skills'],
         heroCertificationsHeading: 'Certifications',
         heroCertifications: [
           {
@@ -53,17 +51,14 @@ describe('profile content', () => {
   })
 
   it.each([
-    ['about paragraphs', 'about', 'paragraphs'],
-    ['terminal directories', 'hero', 'terminalDirectories'],
-    ['certifications', 'root', 'certifications'],
-    ['navigation links', 'root', 'navLinks'],
-  ])('rejects empty %s', (_description, parent, property) => {
+    ['about paragraphs', 'paragraphs'],
+    ['certifications', 'certifications'],
+    ['navigation links', 'navLinks'],
+  ])('rejects empty %s', (_description, property) => {
     const input = createValidRawProfile()
 
-    if (parent === 'about') {
+    if (property === 'paragraphs') {
       input.about.paragraphs = []
-    } else if (parent === 'hero') {
-      input.hero.terminalDirectories = []
     } else if (property === 'certifications') {
       input.certifications = []
     } else {

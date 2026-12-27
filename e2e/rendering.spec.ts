@@ -182,6 +182,24 @@ test('hover visual surfaces show temporary finger feedback @mobile', async ({
   }
 })
 
+for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+  test(`oversized project cards reveal on short screens with motion preference ${reducedMotion} @mobile`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 240 })
+    await page.emulateMedia({ reducedMotion })
+    await page.goto('/')
+    const card = page.locator('#projects').getByRole('article').first()
+    // Reproduce tall content independently of the current project descriptions.
+    await card.evaluate((element) => {
+      element.style.minHeight = '600vh'
+      element.scrollIntoView({ block: 'center', behavior: 'instant' })
+    })
+    await expect(card).toBeInViewport()
+    await expect(card).toHaveCSS('opacity', '1')
+  })
+}
+
 for (const viewport of [
   { name: 'phone', width: 390, height: 844 },
   { name: 'tablet', width: 768, height: 1024 },
