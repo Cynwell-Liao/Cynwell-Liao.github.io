@@ -130,7 +130,33 @@ export function CertificationMarquee({
   heading,
 }: CertificationMarqueeProps) {
   const viewportRef = useRef<HTMLDivElement>(null)
-  const [paused, setPaused] = useState(false)
+  const trackRef = useRef<HTMLDivElement>(null)
+  const [pause, setPause] = useState<{ offset: number; wraps: boolean } | null>(null)
+  const paused = pause !== null
+
+  function togglePause() {
+    const track = trackRef.current
+    const viewport = viewportRef.current
+    if (!track || !viewport) return
+    if (paused) {
+      setPause(null)
+      return
+    }
+    // Carry the translated position into native scrolling. Keep the second set
+    // only if the viewport spans the end of the loop.
+    const bounds = track.getBoundingClientRect()
+    const frame = viewport.getBoundingClientRect()
+    const offset = Math.max(0, track.offsetLeft + frame.left - bounds.left)
+    setPause({
+      offset,
+      wraps: bounds.left + bounds.width / 2 < frame.right && offset > 0,
+    })
+  }
+
+  useLayoutEffect(() => {
+    if (viewportRef.current) viewportRef.current.scrollLeft = pause?.offset ?? 0
+  }, [pause])
+
   const action = paused
     ? 'Resume certification scrolling'
     : 'Pause certification scrolling'
@@ -138,7 +164,7 @@ export function CertificationMarquee({
 
   useLayoutEffect(() => {
     const viewport = viewportRef.current
-    const track = viewport?.querySelector<HTMLElement>('.hero-cert-marquee__track')
+    const track = trackRef.current
     const originalSet = track?.querySelector<HTMLElement>(
       '.hero-cert-marquee__set:not([data-clone="true"])'
     )
@@ -181,10 +207,7 @@ export function CertificationMarquee({
         <button
           aria-label={action}
           className="-m-2 inline-flex shrink-0 cursor-pointer p-2 text-xs hover:text-accent-600 focus-visible:outline-2 focus-visible:outline-offset-[-4px] motion-reduce:hidden dark:hover:text-accent-100"
-          onClick={() => {
-            if (paused && viewportRef.current) viewportRef.current.scrollLeft = 0
-            setPaused((current) => !current)
-          }}
+          onClick={togglePause}
           title={action}
           type="button"
         >
@@ -198,7 +221,12 @@ export function CertificationMarquee({
           onFocus={revealFocusedBadge}
           ref={viewportRef}
         >
-          <div className="hero-cert-marquee__track" data-paused={paused || undefined}>
+          <div
+            className="hero-cert-marquee__track"
+            ref={trackRef}
+            data-paused={paused || undefined}
+            data-wraps={pause?.wraps || undefined}
+          >
             <CertificationList certifications={certifications} />
             <CertificationList certifications={certifications} isClone />
           </div>

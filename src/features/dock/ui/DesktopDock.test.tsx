@@ -345,7 +345,7 @@ describe('DesktopDock', () => {
     expect(terminal).not.toHaveAttribute('data-pressed')
     expect(screen.getByRole('menu', { name: 'Terminal actions' })).toBeVisible()
     fireEvent.pointerUp(terminal, { button: 0 })
-    fireEvent.click(terminal, { button: 0 })
+    fireEvent.click(terminal, { button: 0, detail: 1 })
     expect(onOpenTerminal).not.toHaveBeenCalled()
   })
 

@@ -73,6 +73,7 @@ test('portfolio shell completes real paths and restores commands from history @d
   await input.press('Control+r')
   await input.fill('pwd')
   await expect(page.getByRole('status')).toContainText('Enter to recall')
+  await expect(page.getByRole('status')).toBeInViewport({ ratio: 1 })
   await input.press('Enter')
   await expect(input).toHaveValue('pwd')
   await run('exit')
@@ -315,6 +316,9 @@ test('title-bar zoom survives a full-screen round trip and restores the original
 
   await page.getByTestId('terminal-titlebar').dblclick()
   await expect(dialog).toHaveAttribute('data-window-mode', 'zoomed')
+  const main = page.getByRole('main')
+  await main.focus()
+  await expect(input).toBeFocused()
   const zoomedBounds = {
     x: 12,
     y: 12,
@@ -339,6 +343,8 @@ test('title-bar zoom survives a full-screen round trip and restores the original
   await page.getByTestId('terminal-titlebar').dblclick()
   await expect(dialog).toHaveAttribute('data-window-mode', 'windowed')
   await expect.poll(async () => await dialog.boundingBox()).toEqual(initialBounds)
+  await main.focus()
+  await expect(main).toBeFocused()
 
   const resize = page.getByRole('button', { name: 'Resize terminal' })
   await resize.focus()
@@ -367,6 +373,8 @@ test('an open terminal remains usable when the viewport becomes narrow @mobile',
   const dialog = page.getByRole('dialog', { name: 'Terminal' })
   const input = page.getByRole('textbox', { name: 'Terminal command input' })
   await expect(input).toBeFocused()
+  await input.fill('skills')
+  await input.press('Enter')
   await page.setViewportSize(mobileViewport)
 
   await expect
@@ -381,6 +389,7 @@ test('an open terminal remains usable when the viewport becomes narrow @mobile',
       )
     })
     .toBe(true)
+  await expect(input).toBeInViewport({ ratio: 1 })
   await input.fill('pwd')
   await input.press('Enter')
   await expect(page.getByRole('log', { name: 'Terminal output' })).toContainText(

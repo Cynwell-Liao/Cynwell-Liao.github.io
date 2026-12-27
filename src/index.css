@@ -28,10 +28,6 @@
   border-color: #ffffff;
 }
 
-.brand-feedback[data-pointer-hover='true'] .brand-title {
-  color: var(--brand-color, #e384b2);
-}
-
 @theme {
   --font-sans: Sora Variable, ui-sans-serif, system-ui;
   --font-mono: JetBrains Mono Variable, ui-monospace, SFMono-Regular;

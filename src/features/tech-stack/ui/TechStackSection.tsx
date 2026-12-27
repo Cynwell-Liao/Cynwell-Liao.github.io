@@ -46,7 +46,7 @@ function TechStackItem({ item }: { item: SkillCategory['items'][number] }) {
           : null}
       </span>
       <div>
-        <span className="brand-title block text-base leading-snug font-semibold text-slate-900 transition-colors dark:text-slate-100">
+        <span className="brand-title block text-base leading-snug font-semibold text-slate-900 dark:text-slate-100">
           {item.name}
         </span>
         <span className="block text-sm leading-snug font-normal text-slate-600 dark:text-slate-400">

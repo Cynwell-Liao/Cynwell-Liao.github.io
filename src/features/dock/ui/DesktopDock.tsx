@@ -9,9 +9,12 @@ import { DockAppItem, DockTooltip } from './DockAppItem'
 import { DockMenu } from './DockMenu'
 import { DockMinimizedWindow } from './DockMinimizedWindow'
 
+import type { Ref } from 'react'
+
 import './DesktopDock.css'
 
 interface DesktopDockProps {
+  ref?: Ref<HTMLDivElement>
   fullscreen?: boolean
   githubUrl: string
   linkedinUrl: string
@@ -31,6 +34,7 @@ const apps = [
 const MINIMIZED_INDEX = apps.length
 
 export function DesktopDock({
+  ref,
   fullscreen = false,
   githubUrl,
   linkedinUrl,
@@ -107,6 +111,7 @@ export function DesktopDock({
   return (
     <div
       {...positionInteraction}
+      ref={ref}
       className="desktop-dock-position"
       data-auto-hidden={isHidden}
     >

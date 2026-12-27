@@ -167,6 +167,7 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
+  overflow-anchor: none;
   border-radius: 0 0 var(--terminal-inner-radius) var(--terminal-inner-radius);
   /* Solid fallback when backdrop filtering or transparency is unavailable. */
   background: var(--terminal-background);

@@ -101,7 +101,9 @@
     }
 
     .hero-cert-marquee__track {
-      min-width: 100%;
+      &:not([data-wraps]) {
+        min-width: 100%;
+      }
 
       &:not([data-paused]) {
         animation: none;
@@ -117,7 +119,8 @@
       flex-wrap: nowrap;
     }
 
-    .hero-cert-marquee__set[data-clone='true'] {
+    .hero-cert-marquee__track:not([data-wraps])
+      > .hero-cert-marquee__set[data-clone='true'] {
       display: none;
     }
   }

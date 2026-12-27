@@ -63,13 +63,12 @@ Edit `src/content/data/profile.json`:
 - **`githubUsername` / `githubUrl` / `repositoryUrl` / `linkedinUrl`** — social
   profiles and repository links used across the portfolio.
 - **`about`** — biography paragraphs.
-- **`hero`** — terminal path and directories, plus the certifications heading.
+- **`hero`** — the awards and certifications heading (`certificationsHeading`).
 - **`certifications`** — credential URLs, badge image URLs, and alt text. Optional
   `imageWidth` and `imageHeight` describe the source image's intrinsic dimensions;
   CSS keeps displayed badges at 100 × 100 pixels.
 - **`navLinks`** — top navigation links.
-- **`labels`** — required section headings, button text, terminal copy, and
-  accessibility labels.
+- **`labels`** — section headings and descriptions, plus the live and source link labels for projects.
 
 The hero status uses the deployed package version; social cover text is edited
 separately in its SVG template. Unknown fields are rejected so configuration

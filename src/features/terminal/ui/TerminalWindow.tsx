@@ -22,7 +22,7 @@ export function TerminalWindow(props: TerminalWindowProps) {
     onClose,
     activationRequest = 0,
     onMinimizedChange,
-    onFullscreenChange,
+    onExpandedChange,
   } = props
   const reducedMotion = useReducedMotion()
   const session = useTerminalSession(props)
@@ -35,10 +35,11 @@ export function TerminalWindow(props: TerminalWindowProps) {
     startDrag,
     startResize,
     resizeBy,
-  } = useTerminalWindow()
+  } = useTerminalWindow(props.getWorkspaceHeight)
   const dialogRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const screenRef = useRef<HTMLDivElement>(null)
+  const followingOutput = useRef(true)
   const restoreRef = useRef<HTMLButtonElement>(null)
   const [minimized, setMinimized] = useState(false)
   const [hasMinimized, setHasMinimized] = useState(false)
@@ -113,14 +114,26 @@ export function TerminalWindow(props: TerminalWindowProps) {
 
   // Synchronize background interactivity before the new window mode is painted.
   useLayoutEffect(() => {
-    onFullscreenChange?.(mode === 'fullscreen' && !minimized)
-  }, [mode, minimized, onFullscreenChange])
+    onExpandedChange?.(mode !== 'windowed' && !minimized)
+  }, [mode, minimized, onExpandedChange])
 
-  useEffect(() => {
-    if (screenRef.current) {
-      screenRef.current.scrollTop = screenRef.current.scrollHeight
+  useLayoutEffect(() => {
+    followingOutput.current = true
+    if (screenRef.current) screenRef.current.scrollTop = screenRef.current.scrollHeight
+  }, [session.lines, session.searching, session.searchMatch])
+
+  useLayoutEffect(() => {
+    const screen = screenRef.current
+    if (minimized || !screen) return
+    // Follow the rendered pane size, including changes after a window transition.
+    const observer = new ResizeObserver(() => {
+      if (followingOutput.current) screen.scrollTop = screen.scrollHeight
+    })
+    observer.observe(screen)
+    return () => {
+      observer.disconnect()
     }
-  }, [session.lines])
+  }, [minimized])
 
   useEffect(() => {
     const updateActive = (event: globalThis.PointerEvent) => {
@@ -294,6 +307,13 @@ export function TerminalWindow(props: TerminalWindowProps) {
                 ) {
                   inputRef.current?.focus({ preventScroll: true })
                 }
+              }}
+              onScroll={({ currentTarget }) => {
+                followingOutput.current =
+                  currentTarget.scrollHeight -
+                    currentTarget.clientHeight -
+                    currentTarget.scrollTop <=
+                  1
               }}
               ref={screenRef}
             >

@@ -41,5 +41,6 @@ export interface TerminalWindowProps extends TerminalContent {
    * built-in fallback restore button is not rendered.
    */
   onMinimizedChange?: (minimized: boolean) => void
-  onFullscreenChange?: (fullscreen: boolean) => void
+  getWorkspaceHeight?: () => number
+  onExpandedChange?: (expanded: boolean) => void
 }

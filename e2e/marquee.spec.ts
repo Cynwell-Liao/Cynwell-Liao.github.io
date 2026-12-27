@@ -127,6 +127,20 @@ test('pausing during entry makes all badges available for manual scrolling @mobi
   await expectScrollReset(viewport)
 })
 
+test('pausing midway keeps the visible certification in place @mobile', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  const { track, badges, pauseButton } = marqueeElements(page)
+  await pauseButton.scrollIntoViewIfNeeded()
+  await seekContinuousScroll(track, 12_000)
+  const middle = badges.nth(Math.floor((await badges.count()) / 2) + 1)
+  await expect(middle).toBeInViewport({ ratio: 1 })
+  await pauseButton.click()
+  await expect(middle).toBeInViewport({ ratio: 1 })
+})
+
 test('certification scrolling stays paused through keyboard navigation until resumed', async ({
   page,
   browserName,
@@ -146,9 +160,10 @@ test('certification scrolling stays paused through keyboard navigation until res
   await resume.focus()
   await moveFocus(page, badge, browserName)
   await expectFocusedBadgeVisible(badge)
+  const focusedPosition = await badgePosition(badge)
   await moveFocus(page, resume, browserName, 'backward')
   await expect(resume).toBeFocused()
-  expect(await badgePosition(badge)).toBeCloseTo(pausedPosition)
+  expect(await badgePosition(badge)).toBeCloseTo(focusedPosition)
 
   await page.keyboard.press('Enter')
   await expectMovingLeft(badge, pausedPosition)

@@ -55,15 +55,18 @@ test('ambient backgrounds avoid blur filters and respect desktop motion preferen
   await expect.poll(movingOrnaments).toBe(0)
 })
 
-test('tech-stack items apply their brand color on hover @desktop', async ({ page }) => {
+test('tech-stack hover highlights the icon and preserves the label color @desktop', async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto('/')
 
-  const { title, iconTile, brandColor } = await firstSkill(page)
+  const { title, iconTile, restingColor } = await firstSkill(page)
 
   await title.hover()
 
-  await expect(title).toHaveCSS('color', brandColor)
-  await expect(iconTile).toHaveCSS('border-color', brandColor)
+  await expect(iconTile).toHaveCSS('border-color', 'rgb(255, 255, 255)')
+  await expect(title).toHaveCSS('color', restingColor)
 })
 
 test('tech-stack items show temporary finger feedback on touch browsers @mobile', async ({
@@ -72,11 +75,11 @@ test('tech-stack items show temporary finger feedback on touch browsers @mobile'
   await page.goto('/')
   const { item, title, iconTile, brandColor, restingColor } = await firstSkill(page)
   await item.dispatchEvent('pointerdown', { isPrimary: true, pointerType: 'touch' })
-  await expect(title).toHaveCSS('color', brandColor)
   await expect(iconTile).toHaveCSS('border-color', brandColor)
+  await expect(title).toHaveCSS('color', restingColor)
 
   await item.dispatchEvent('pointerup', { pointerType: 'touch' })
-  await expect(title).toHaveCSS('color', restingColor)
+  await expect(iconTile).not.toHaveCSS('border-color', brandColor)
 })
 
 test('brand tiles keep color feedback without scaling under reduced motion @desktop', async ({
@@ -85,12 +88,12 @@ test('brand tiles keep color feedback without scaling under reduced motion @desk
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'light' })
   await page.goto('/')
 
-  const { title, iconTile, brandColor } = await firstSkill(page)
+  const { title, iconTile, brandColor, restingColor } = await firstSkill(page)
 
   await title.hover()
 
-  await expect(title).toHaveCSS('color', brandColor)
   await expect(iconTile).toHaveCSS('border-color', brandColor)
+  await expect(title).toHaveCSS('color', restingColor)
   await expect(iconTile).toHaveCSS('transform', 'none')
 })
 

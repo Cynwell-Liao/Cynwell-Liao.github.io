@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 
 import type { PointerEvent as ReactPointerEvent } from 'react'
 
@@ -20,23 +20,26 @@ interface WindowLayout {
 
 const MARGIN = 12
 
-function clampBounds(bounds: WindowBounds): WindowBounds {
+function clampBounds(
+  bounds: WindowBounds,
+  availableHeight = window.innerHeight
+): WindowBounds {
   const width = Math.min(
     Math.max(320, bounds.width),
     Math.max(1, window.innerWidth - 24)
   )
   const height = Math.min(
     Math.max(200, bounds.height),
-    Math.max(1, window.innerHeight - 24)
+    Math.max(1, availableHeight - 24)
   )
   const marginX = Math.min(MARGIN, Math.max(0, (window.innerWidth - width) / 2))
-  const marginY = Math.min(MARGIN, Math.max(0, (window.innerHeight - height) / 2))
+  const marginY = Math.min(MARGIN, Math.max(0, (availableHeight - height) / 2))
 
   return {
     width,
     height,
     x: Math.max(marginX, Math.min(bounds.x, window.innerWidth - width - marginX)),
-    y: Math.max(marginY, Math.min(bounds.y, window.innerHeight - height - marginY)),
+    y: Math.max(marginY, Math.min(bounds.y, availableHeight - height - marginY)),
   }
 }
 
@@ -61,6 +64,10 @@ function initialLayout(): WindowLayout {
     width,
     height: Math.min(420, Math.max(240, window.innerHeight - 120)),
   })
+  return windowedLayout(bounds)
+}
+
+function windowedLayout(bounds: WindowBounds): WindowLayout {
   return {
     mode: 'windowed',
     bounds,
@@ -69,52 +76,52 @@ function initialLayout(): WindowLayout {
   }
 }
 
-function windowedLayout(bounds: WindowBounds): WindowLayout {
-  const clamped = clampBounds(bounds)
-  return {
-    mode: 'windowed',
-    bounds: clamped,
-    windowedBounds: clamped,
-    fullscreenRestoreMode: 'windowed',
-  }
+function resizedBounds(
+  bounds: WindowBounds,
+  widthDelta: number,
+  heightDelta: number,
+  availableHeight: number
+) {
+  return clampBounds(
+    {
+      ...bounds,
+      width: Math.min(bounds.width + widthDelta, window.innerWidth - bounds.x - MARGIN),
+      height: Math.min(
+        bounds.height + heightDelta,
+        availableHeight - bounds.y - MARGIN
+      ),
+    },
+    availableHeight
+  )
 }
 
-function resizedBounds(bounds: WindowBounds, widthDelta: number, heightDelta: number) {
-  return clampBounds({
-    ...bounds,
-    width: Math.min(bounds.width + widthDelta, window.innerWidth - bounds.x - MARGIN),
-    height: Math.min(
-      bounds.height + heightDelta,
-      window.innerHeight - bounds.y - MARGIN
-    ),
-  })
+function viewportHeight() {
+  return window.innerHeight
 }
 
-export function useTerminalWindow() {
+export function useTerminalWindow(getWorkspaceHeight = viewportHeight) {
   const [layout, setLayout] = useState(initialLayout)
   const stopPointerInteraction = useRef<(() => void) | null>(null)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const handleResize = () => {
       stopPointerInteraction.current?.()
+      const height = getWorkspaceHeight()
       setLayout((previous) => {
-        return {
-          ...previous,
-          bounds:
-            previous.mode === 'windowed'
-              ? clampBounds(previous.bounds)
-              : expandedBounds(previous.mode),
-          windowedBounds: clampBounds(previous.windowedBounds),
-        }
+        const windowedBounds = clampBounds(previous.windowedBounds, height)
+        return previous.mode === 'windowed'
+          ? windowedLayout(windowedBounds)
+          : { ...previous, bounds: expandedBounds(previous.mode), windowedBounds }
       })
     }
 
+    handleResize()
     window.addEventListener('resize', handleResize)
     return () => {
       window.removeEventListener('resize', handleResize)
       stopPointerInteraction.current?.()
     }
-  }, [])
+  }, [getWorkspaceHeight])
 
   function toggleExpanded() {
     stopPointerInteraction.current?.()
@@ -167,6 +174,7 @@ export function useTerminalWindow() {
     const initialX = event.clientX
     const initialY = event.clientY
     const initialBounds = layout.bounds
+    const height = getWorkspaceHeight()
 
     const move = (pointer: PointerEvent) => {
       if (pointer.pointerId !== pointerId) return
@@ -175,12 +183,15 @@ export function useTerminalWindow() {
       setLayout(
         windowedLayout(
           resizing
-            ? resizedBounds(initialBounds, deltaX, deltaY)
-            : {
-                ...initialBounds,
-                x: initialBounds.x + deltaX,
-                y: initialBounds.y + deltaY,
-              }
+            ? resizedBounds(initialBounds, deltaX, deltaY, height)
+            : clampBounds(
+                {
+                  ...initialBounds,
+                  x: initialBounds.x + deltaX,
+                  y: initialBounds.y + deltaY,
+                },
+                height
+              )
         )
       )
     }
@@ -207,9 +218,12 @@ export function useTerminalWindow() {
   }
 
   function resizeBy(widthDelta: number, heightDelta: number) {
+    const height = getWorkspaceHeight()
     setLayout((previous) =>
       previous.mode === 'windowed'
-        ? windowedLayout(resizedBounds(previous.bounds, widthDelta, heightDelta))
+        ? windowedLayout(
+            resizedBounds(previous.bounds, widthDelta, heightDelta, height)
+          )
         : previous
     )
   }

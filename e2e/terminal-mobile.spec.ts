@@ -50,3 +50,30 @@ for (const viewport of [
     await expect(input).toHaveValue('saved draft')
   })
 }
+
+test('long output leaves the prompt above the Dock on short screens @mobile', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/')
+  const dock = page.getByRole('navigation', { name: 'Application Dock' })
+  await dock.getByRole('button', { name: 'Terminal', exact: true }).tap()
+  const input = page.getByRole('textbox', { name: 'Terminal command input' })
+  await input.fill('skills')
+  await input.press('Enter')
+  for (const size of [
+    { width: 320, height: 568 },
+    { width: 667, height: 375 },
+  ]) {
+    await page.setViewportSize(size)
+    await expect
+      .poll(async () => {
+        const prompt = await input.boundingBox()
+        const bar = await dock.boundingBox()
+        return !!(prompt && bar && prompt.y + prompt.height <= bar.y)
+      })
+      .toBe(true)
+    await expect(input).toBeInViewport({ ratio: 1 })
+  }
+})

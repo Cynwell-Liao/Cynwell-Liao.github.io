@@ -153,7 +153,8 @@ export function useDockInteraction({
     },
     onClickCapture: (event: MouseEvent<HTMLElement>) => {
       setPressed(null)
-      if (longPressed) {
+      // Suppress the pointer release, but allow keyboard and menu activation.
+      if (longPressed && event.detail > 0) {
         setLongPressed(false)
         event.preventDefault()
         event.stopPropagation()

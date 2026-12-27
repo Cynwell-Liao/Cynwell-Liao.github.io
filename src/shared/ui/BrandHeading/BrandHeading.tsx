@@ -16,7 +16,7 @@ export function BrandHeading({ title, logoUrl }: BrandHeadingProps) {
       {...pointerFeedbackHandlers}
     >
       <BrandLogo url={logoUrl} />
-      <h3 className="brand-title text-xl font-bold tracking-tight text-slate-900 transition-colors dark:text-white">
+      <h3 className="brand-title text-xl font-bold tracking-tight text-slate-900 dark:text-white">
         {title}
       </h3>
     </div>

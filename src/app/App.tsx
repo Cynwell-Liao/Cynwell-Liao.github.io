@@ -1,5 +1,5 @@
 import { domAnimation, LazyMotion, MotionConfig } from 'framer-motion'
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 
 import { education, navLinks, profile, projects, skillCategories } from '@content'
 import { AboutSection } from '@features/about'
@@ -16,9 +16,14 @@ import { TerminalHost } from './TerminalHost'
 
 function App() {
   const { theme, toggleTheme, followSystemTheme, setPreferredTheme } = useTheme()
+  const dockRef = useRef<HTMLDivElement>(null)
+  const getWorkspaceHeight = useCallback(
+    () => dockRef.current?.offsetTop || window.innerHeight,
+    []
+  )
   const [terminalOpener, setTerminalOpener] = useState<HTMLElement | null>(null)
   const [terminalMinimized, setTerminalMinimized] = useState(false)
-  const [terminalFullscreen, setTerminalFullscreen] = useState(false)
+  const [terminalExpanded, setTerminalExpanded] = useState(false)
   const [terminalActivation, setTerminalActivation] = useState(0)
   const activateTerminal = useCallback(() => {
     setTerminalMinimized(false)
@@ -35,13 +40,13 @@ function App() {
   const closeTerminal = useCallback(() => {
     setTerminalOpener(null)
     setTerminalMinimized(false)
-    setTerminalFullscreen(false)
+    setTerminalExpanded(false)
   }, [])
 
   return (
     <LazyMotion features={domAnimation}>
       <MotionConfig reducedMotion="user">
-        <div className="relative overflow-x-clip pb-20" inert={terminalFullscreen}>
+        <div className="relative overflow-x-clip pb-20" inert={terminalExpanded}>
           <a
             className="fixed top-3 left-3 z-[100] -translate-y-20 rounded-lg bg-slate-950 px-4 py-3 text-sm font-semibold text-white shadow-lg transition-transform focus:translate-y-0 focus:outline-none focus:ring-2 focus:ring-accent-400 focus:ring-offset-2 dark:bg-white dark:text-slate-950"
             href="#main-content"
@@ -96,7 +101,8 @@ function App() {
           <Footer name={profile.name} repositoryUrl={profile.repositoryUrl} />
         </div>
         <DesktopDock
-          fullscreen={terminalFullscreen}
+          ref={dockRef}
+          fullscreen={terminalExpanded}
           githubUrl={profile.githubUrl}
           linkedinUrl={profile.linkedinUrl}
           terminalMinimized={terminalMinimized}
@@ -107,6 +113,7 @@ function App() {
         />
         {terminalOpener ? (
           <TerminalHost
+            getWorkspaceHeight={getWorkspaceHeight}
             activationRequest={terminalActivation}
             education={education}
             opener={terminalOpener}
@@ -114,7 +121,7 @@ function App() {
             onFollowSystemTheme={followSystemTheme}
             onSetTheme={setPreferredTheme}
             onMinimizedChange={setTerminalMinimized}
-            onFullscreenChange={setTerminalFullscreen}
+            onExpandedChange={setTerminalExpanded}
             onToggleTheme={toggleTheme}
             profile={profile}
             projects={projects}

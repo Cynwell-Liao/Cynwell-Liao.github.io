@@ -597,3 +597,17 @@ test('app menus stay inside a narrow viewport at both ends of the Dock @mobile',
     await expect(app).toBeFocused()
   }
 })
+
+test('Open launches Terminal after a long press released over its menu @desktop', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Terminal', exact: true }).hover()
+  await page.mouse.down()
+  const open = page.getByRole('menuitem', { name: 'Open' })
+  await open.hover()
+  await page.mouse.up()
+  await open.click()
+  await expect(page.getByRole('dialog', { name: 'Terminal' })).toBeVisible()
+})
