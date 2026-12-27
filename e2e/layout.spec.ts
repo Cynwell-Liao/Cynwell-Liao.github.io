@@ -186,6 +186,13 @@ for (const viewport of viewports) {
       return { left: bounds.left, right: bounds.right }
     }
     const marqueeBounds = await marquee.evaluate(readHorizontalBounds)
+    const headingGap = () =>
+      marquee.evaluate((card) => {
+        const heading = document.getElementById('hero-certifications-heading')
+        if (!heading) throw new Error('Missing certifications heading')
+        return card.getBoundingClientRect().top - heading.getBoundingClientRect().bottom
+      })
+    const staticGap = await headingGap()
     const aboutBounds = await aboutContent.evaluate(readHorizontalBounds)
 
     expect(marqueeBounds.left).toBeCloseTo(aboutBounds.left, 0)
@@ -212,6 +219,7 @@ for (const viewport of viewports) {
     await expect(
       page.locator('.hero-cert-marquee__set[data-clone="true"]')
     ).toBeVisible()
+    await expect.poll(headingGap).toBeCloseTo(staticGap, 0)
 
     const viewportContentWidth = await page
       .locator('.hero-cert-marquee__viewport')

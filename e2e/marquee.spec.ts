@@ -19,6 +19,7 @@ function marqueeElements(page: Page) {
     badges: page.locator(
       '.hero-cert-marquee__set:not([data-clone="true"]) .hero-cert-marquee__badge-link'
     ),
+    pauseButton: page.getByRole('button', { name: 'Pause certification scrolling' }),
     themeToggle: page
       .getByRole('banner')
       .getByRole('button', { name: /Switch to (light|dark) mode/ }),
@@ -59,6 +60,29 @@ async function expectScrollReset(viewport: Locator) {
   await expect.poll(() => viewport.evaluate((element) => element.scrollLeft)).toBe(0)
 }
 
+async function seekContinuousScroll(track: Locator, elapsedMs = 0) {
+  await track.evaluate((element, elapsed) => {
+    const animations = element.getAnimations()
+    if (!animations.length) throw new Error('Expected an animated certification track')
+    const start = Math.max(
+      ...animations.map((animation) => animation.effect?.getTiming().delay ?? 0)
+    )
+    for (const animation of animations) animation.currentTime = start + elapsed
+  }, elapsedMs)
+}
+
+function badgePosition(badge: Locator) {
+  return badge.evaluate((element) => {
+    const bounds = element.getBoundingClientRect()
+    return bounds.left + bounds.width / 2
+  })
+}
+
+async function expectMovingLeft(badge: Locator, from?: number) {
+  const start = from ?? (await badgePosition(badge))
+  await expect.poll(() => badgePosition(badge)).toBeLessThan(start - 1)
+}
+
 test('a mouse-like pointer zooms certifications when the device reports no hover @mobile', async ({
   page,
 }) => {
@@ -81,6 +105,33 @@ test('a mouse-like pointer zooms certifications when the device reports no hover
   })
   await expect(badge).not.toHaveAttribute('data-pointer-hover')
   await expect(badge).toHaveCSS('transform', 'none')
+})
+
+test('certification scrolling stays paused through keyboard navigation until resumed', async ({
+  page,
+  browserName,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  const { track, badges, pauseButton } = marqueeElements(page)
+  const badge = badges.first()
+  const resume = page.getByRole('button', { name: 'Resume certification scrolling' })
+  await seekContinuousScroll(track)
+  await pauseButton.click()
+  await track.evaluate(async (element) => {
+    await Promise.all(element.getAnimations().map((animation) => animation.ready))
+  })
+  const pausedPosition = await badgePosition(badge)
+
+  await resume.focus()
+  await moveFocus(page, badge, browserName)
+  await expectFocusedBadgeVisible(badge)
+  await moveFocus(page, resume, browserName, 'backward')
+  await expect(resume).toBeFocused()
+  expect(await badgePosition(badge)).toBeCloseTo(pausedPosition)
+
+  await page.keyboard.press('Enter')
+  await expectMovingLeft(badge, pausedPosition)
 })
 
 test('the first certification enters from the right before continuous scrolling @desktop', async ({
@@ -185,22 +236,13 @@ for (const size of viewports) {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.goto('/')
 
-    const { marquee, viewport, track, clones, badges, themeToggle } =
+    const { marquee, viewport, track, clones, badges, pauseButton } =
       marqueeElements(page)
     await expect(marquee).toBeVisible()
     const normalHeight = await marquee.evaluate((element) => element.clientHeight)
     const count = await badges.count()
     expect(count).toBeGreaterThan(0)
-    await track.evaluate((element) => {
-      for (const animation of element.getAnimations()) {
-        if (!(animation instanceof CSSAnimation)) continue
-        const timing = animation.effect?.getTiming()
-        animation.currentTime =
-          animation.animationName === 'hero-cert-marquee-enter'
-            ? Number(timing?.duration)
-            : (timing?.delay ?? 0) + 20_000
-      }
-    })
+    await seekContinuousScroll(track, 20_000)
     await expect
       .poll(() =>
         badges.first().evaluate((element) => {
@@ -214,7 +256,7 @@ for (const size of viewports) {
       )
       .toBe(true)
 
-    await themeToggle.focus()
+    await pauseButton.focus()
     for (let index = 0; index < count; index += 1) {
       const badge = badges.nth(index)
       await moveFocus(page, badge, browserName)
@@ -245,8 +287,8 @@ for (const size of viewports) {
         normalHeight
       )
     }
-    await moveFocus(page, themeToggle, browserName, 'backward')
-    await expect(themeToggle).toBeFocused()
+    await moveFocus(page, pauseButton, browserName, 'backward')
+    await expect(pauseButton).toBeFocused()
     await expectScrollReset(viewport)
     await expect(track).toHaveCSS('animation-name', /hero-cert-marquee-scroll/)
     await expect(clones).toBeVisible()
@@ -262,9 +304,18 @@ for (const size of [viewports[1], viewports[3]]) {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.goto('/')
 
-    const { marquee, viewport, track, originals, clones, badges, themeToggle } =
-      marqueeElements(page)
+    const {
+      marquee,
+      viewport,
+      track,
+      originals,
+      clones,
+      badges,
+      themeToggle,
+      pauseButton,
+    } = marqueeElements(page)
     await expect(marquee).toBeVisible()
+    await expect(pauseButton).toBeHidden()
     await expect(track).toHaveCSS('animation-name', 'none')
     await expect(originals).toHaveCSS('flex-wrap', 'wrap')
     await expect(clones).toBeHidden()
@@ -301,8 +352,8 @@ test('rapid reverse traversal cancels page scrolling away from the focused badge
   await page.setViewportSize({ width: 768, height: 1024 })
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/')
-  const { badges, themeToggle } = marqueeElements(page)
-  await themeToggle.focus()
+  const { badges, pauseButton } = marqueeElements(page)
+  await pauseButton.focus()
   await expect(badges.first()).toBeVisible()
   const count = await badges.count()
   for (let index = 0; index < count; index += 1) {
@@ -341,21 +392,11 @@ test('pointer hover keeps the entry and continuous certification animations movi
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/')
 
-  const { marquee, viewport, track, clones } = marqueeElements(page)
+  const { marquee, viewport, track, clones, badges } = marqueeElements(page)
   await marquee.hover()
-  await expect(track).toHaveCSS('animation-play-state', 'running, running')
-  await track.evaluate((element) => {
-    for (const animation of element.getAnimations()) {
-      const timing = animation.effect?.getTiming()
-      animation.currentTime =
-        animation instanceof CSSAnimation &&
-        animation.animationName === 'hero-cert-marquee-enter'
-          ? Number(timing?.duration)
-          : (timing?.delay ?? 0)
-    }
-  })
-  await expect(track).toHaveCSS('animation-name', /hero-cert-marquee-scroll/)
-  await expect(track).toHaveCSS('animation-play-state', 'running, running')
+  await expectMovingLeft(badges.first())
+  await seekContinuousScroll(track)
+  await expectMovingLeft(badges.first())
   await expect(viewport).toHaveCSS('overflow-x', 'hidden')
   await expect(clones).toBeVisible()
 })

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { FaPause, FaPlay } from 'react-icons/fa'
 
 import { usePointerFeedback } from '@shared/lib/pointer/usePointerFeedback'
 import type { CertificationItem } from '@shared/types/portfolio.types'
@@ -129,6 +130,11 @@ export function CertificationMarquee({
   heading,
 }: CertificationMarqueeProps) {
   const viewportRef = useRef<HTMLDivElement>(null)
+  const [paused, setPaused] = useState(false)
+  const action = paused
+    ? 'Resume certification scrolling'
+    : 'Pause certification scrolling'
+  const ActionIcon = paused ? FaPlay : FaPause
 
   useLayoutEffect(() => {
     const viewport = viewportRef.current
@@ -165,12 +171,25 @@ export function CertificationMarquee({
 
   return (
     <section aria-labelledby="hero-certifications-heading" className="mt-8 w-full">
-      <h2
-        className="mb-3 text-xs font-semibold uppercase tracking-[0.24em] text-accent-800 dark:text-accent-300"
-        id="hero-certifications-heading"
-      >
-        {heading}
-      </h2>
+      <div className="mb-3 flex items-center gap-2 text-accent-800 dark:text-accent-300">
+        <h2
+          className="text-xs font-semibold uppercase tracking-[0.24em]"
+          id="hero-certifications-heading"
+        >
+          {heading}
+        </h2>
+        <button
+          aria-label={action}
+          className="-m-2 inline-flex shrink-0 cursor-pointer p-2 text-xs hover:text-accent-600 focus-visible:outline-2 focus-visible:outline-offset-[-4px] motion-reduce:hidden dark:hover:text-accent-100"
+          onClick={() => {
+            setPaused((current) => !current)
+          }}
+          title={action}
+          type="button"
+        >
+          <ActionIcon aria-hidden="true" />
+        </button>
+      </div>
       <div className="glass-panel hero-cert-marquee">
         <div
           className="hero-cert-marquee__viewport"
@@ -178,7 +197,7 @@ export function CertificationMarquee({
           onFocus={revealFocusedBadge}
           ref={viewportRef}
         >
-          <div className="hero-cert-marquee__track">
+          <div className="hero-cert-marquee__track" data-paused={paused || undefined}>
             <CertificationList certifications={certifications} />
             <CertificationList certifications={certifications} isClone />
           </div>

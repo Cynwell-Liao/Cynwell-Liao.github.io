@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { getRequired } from '../../../test/getRequired'
@@ -60,6 +61,17 @@ describe('CertificationMarquee', () => {
     vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined)
     scrollIntoView.mockClear()
   })
+
+  it('labels the button with the next available scrolling action', async () => {
+    const user = userEvent.setup()
+    renderMarquee()
+    const button = screen.getByRole('button', { name: 'Pause certification scrolling' })
+    await user.click(button)
+    expect(button).toHaveAccessibleName('Resume certification scrolling')
+    await user.click(button)
+    expect(button).toHaveAccessibleName('Pause certification scrolling')
+  })
+
   it('keeps one semantic certification set and non-tabbable visual clones', () => {
     const { container, badges } = renderMarquee()
 

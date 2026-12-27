@@ -90,6 +90,10 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .hero-cert-marquee__track[data-paused] {
+    animation-play-state: paused;
+  }
+
   .hero-cert-marquee:has(:focus-visible) {
     .hero-cert-marquee__viewport {
       overflow-x: auto;
@@ -97,9 +101,17 @@
     }
 
     .hero-cert-marquee__track {
-      animation: none;
-      transform: none;
       min-width: 100%;
+
+      &:not([data-paused]) {
+        animation: none;
+      }
+
+      /* Reveal keyboard targets without resetting the paused animation timeline. */
+      &[data-paused] {
+        transform: none !important;
+        translate: none !important;
+      }
     }
 
     .hero-cert-marquee__set {
