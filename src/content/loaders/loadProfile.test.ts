@@ -122,10 +122,38 @@ describe('profile content', () => {
     )
   })
 
-  it('rejects duplicate certification credential URLs', () => {
+  it('keeps distinct credential IDs that differ only in path or query case', () => {
     const input = createValidRawProfile()
     const certification = getRequired(input.certifications, 0, 'certification fixture')
-    input.certifications.push({ ...certification })
+    const urls = [
+      'https://example.com/AbC?id=X',
+      'https://example.com/abc?id=X',
+      'https://example.com/AbC?id=x',
+    ]
+    input.certifications = urls.map((credentialUrl) => ({
+      ...certification,
+      credentialUrl,
+    }))
+
+    const { heroCertifications } = parseProfile(input).profile
+    expect(heroCertifications.map(({ credentialUrl }) => credentialUrl)).toEqual(urls)
+  })
+
+  it('reports malformed credential URLs at the invalid field', () => {
+    const input = createValidRawProfile()
+    getRequired(input.certifications, 0, 'certification fixture').credentialUrl =
+      'invalid'
+    expect(() => parseProfile(input)).toThrow(/certifications\.0\.credentialUrl/)
+  })
+
+  it('rejects duplicate credentials even when host case and default port differ', () => {
+    const input = createValidRawProfile()
+    const certification = getRequired(input.certifications, 0, 'certification fixture')
+    certification.credentialUrl = 'https://example.com/AbC'
+    input.certifications.push({
+      ...certification,
+      credentialUrl: 'https://EXAMPLE.com:443/AbC',
+    })
 
     expect(() => parseProfile(input)).toThrow(
       /Certification credential URLs must be unique/

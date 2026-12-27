@@ -68,7 +68,13 @@ export const profileSchema = z
       const seenCredentials = new Set<string>()
 
       rawProfile.certifications.forEach((certification, index) => {
-        const normalizedUrl = certification.credentialUrl.toLocaleLowerCase('en-US')
+        let normalizedUrl: string
+        try {
+          normalizedUrl = new URL(certification.credentialUrl).href
+        } catch {
+          // The field schema already reports malformed URLs at their exact path.
+          return
+        }
         if (seenCredentials.has(normalizedUrl)) {
           context.addIssue({
             code: 'custom',

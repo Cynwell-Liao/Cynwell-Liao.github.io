@@ -210,6 +210,11 @@ validation, ESLint, strict type checking, Vitest with coverage, the production
 build with its JavaScript budget, and Playwright on desktop and mobile Chromium.
 CI also runs WebKit. Use `npm run check:all` for both browser engines locally.
 
+Both browser suites default to one Playwright worker locally and in CI. Running
+multiple browsers at once can cause missed animation frames and interaction
+timeouts on busy machines. For a faster focused run, pass a test file or a
+`--grep` filter to the browser command.
+
 The build manifest determines all initial JavaScript, including recursive static
 imports and excluding deferred features. Budgets are 500 kB raw / 170 kB gzip per
 file and 600 kB raw / 200 kB gzip combined. Browser tests are included in strict

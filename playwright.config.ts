@@ -6,7 +6,8 @@ const playwrightBaseUrl =
   process.env['PLAYWRIGHT_BASE_URL'] ?? `http://${playwrightHost}:${playwrightPort}`
 
 export default defineConfig({
-  ...(process.env['CI'] ? { workers: 1 } : {}),
+  // Concurrent browsers can starve animation frames during Dock and terminal tests.
+  workers: 1,
   testDir: './e2e',
   fullyParallel: true,
   forbidOnly: Boolean(process.env['CI']),
