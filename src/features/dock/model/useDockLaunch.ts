@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 
-import { openExternalUrl } from '@shared/lib/browser/openExternalUrl'
-
 import {
   DOCK_LAUNCH_BOUNCES,
   DOCK_LAUNCH_HOP_DURATION_SECONDS,
@@ -13,21 +11,6 @@ const DOCK_LAUNCH_FALLBACK_MS =
 interface PendingLaunch {
   action: () => void
   fallback: ReturnType<typeof setTimeout>
-}
-
-/**
- * Open a Dock profile destination after the three-bounce launch animation completes.
- *
- * Desktop browsers with a fine pointer and active transient user activation open an
- * isolated tab. Touch/mobile browsers (including Safari and in-app WebViews such as
- * LinkedIn) and browsers whose transient activation expired during the bounce block
- * asynchronous `_blank` popups, so redirect the current browsing context instead.
- */
-export function openLaunchedProfile(
-  url: string,
-  location: Pick<Location, 'assign'> = window.location
-) {
-  openExternalUrl(url, location)
 }
 
 /** Keep each launch pending until its icon has landed, without queuing repeat clicks. */

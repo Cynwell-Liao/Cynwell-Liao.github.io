@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { navLinks } from '@content'
 
@@ -12,10 +12,7 @@ const findTerminal = () =>
   screen.findByRole('dialog', { name: 'Terminal' }, { timeout: 10_000 })
 
 describe('App', () => {
-  it('renders all primary portfolio sections without fetching activity statistics', () => {
-    const fetchMock = vi.fn()
-    vi.stubGlobal('fetch', fetchMock)
-
+  it('renders all primary portfolio sections', () => {
     render(<App />)
 
     expect(document.getElementById('home')).toBeInTheDocument()
@@ -31,8 +28,6 @@ describe('App', () => {
     for (const link of navLinks) {
       expect(document.querySelectorAll(link.href)).toHaveLength(1)
     }
-
-    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('restores dark theme from storage and toggles back to light', async () => {

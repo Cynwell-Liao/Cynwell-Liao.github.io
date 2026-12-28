@@ -1,5 +1,6 @@
 import { profile } from './content'
 import { expect, test } from './fixtures'
+import { fillTerminalHistory } from './terminal'
 
 const terminalAsset = /\/assets\/terminal-[^/]+\.js$/u
 
@@ -373,8 +374,7 @@ test('an open terminal remains usable when the viewport becomes narrow @mobile',
   const dialog = page.getByRole('dialog', { name: 'Terminal' })
   const input = page.getByRole('textbox', { name: 'Terminal command input' })
   await expect(input).toBeFocused()
-  await input.fill('skills')
-  await input.press('Enter')
+  await fillTerminalHistory(input)
   await page.setViewportSize(mobileViewport)
 
   await expect

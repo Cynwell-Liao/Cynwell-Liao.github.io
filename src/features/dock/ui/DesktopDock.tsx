@@ -1,9 +1,11 @@
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
 import { useEffect, useRef } from 'react'
 
+import { openExternalUrl } from '@shared/lib/browser/openExternalUrl'
+
 import { DOCK_GAP } from '../model/magnification'
 import { useDockInteraction } from '../model/useDockInteraction'
-import { openLaunchedProfile, useDockLaunch } from '../model/useDockLaunch'
+import { useDockLaunch } from '../model/useDockLaunch'
 
 import { DockAppItem, DockTooltip } from './DockAppItem'
 import { DockMenu } from './DockMenu'
@@ -15,7 +17,7 @@ import './DesktopDock.css'
 
 interface DesktopDockProps {
   ref?: Ref<HTMLDivElement>
-  fullscreen?: boolean
+  autoHide?: boolean
   githubUrl: string
   linkedinUrl: string
   terminalOpen: boolean
@@ -35,7 +37,7 @@ const MINIMIZED_INDEX = apps.length
 
 export function DesktopDock({
   ref,
-  fullscreen = false,
+  autoHide = false,
   githubUrl,
   linkedinUrl,
   terminalOpen,
@@ -57,7 +59,7 @@ export function DesktopDock({
     reveal,
     sizeAt,
     toolbarInteraction,
-  } = useDockInteraction({ fullscreen, reducedMotion, showMinimized })
+  } = useDockInteraction({ autoHide, reducedMotion, showMinimized })
   const { launching, startLaunch, completeLaunch, cancelLaunch } = useDockLaunch()
   const minimizedRef = useRef<HTMLButtonElement>(null)
 
@@ -115,7 +117,7 @@ export function DesktopDock({
       className="desktop-dock-position"
       data-auto-hidden={isHidden}
     >
-      {fullscreen && (
+      {autoHide && (
         <div
           aria-hidden="true"
           className="desktop-dock__reveal"
@@ -168,7 +170,7 @@ export function DesktopDock({
                   // replaces the pending one instead of losing it to popup blocking.
                   cancelLaunch(index === 0 ? 1 : 0)
                   launchApp(() => {
-                    openLaunchedProfile(url)
+                    openExternalUrl(url)
                   })
                 }}
               />

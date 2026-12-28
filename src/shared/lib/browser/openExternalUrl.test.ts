@@ -32,4 +32,18 @@ describe('openExternalUrl', () => {
     expect(assign).toHaveBeenCalledExactlyOnceWith(url)
     expect(open).not.toHaveBeenCalled()
   })
+
+  it('redirects the current browsing context when user activation expired', () => {
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null)
+    const assign = vi.fn()
+    Object.defineProperty(window.navigator, 'userActivation', {
+      configurable: true,
+      value: { isActive: false },
+    })
+
+    openExternalUrl(url, { assign })
+
+    expect(assign).toHaveBeenCalledExactlyOnceWith(url)
+    expect(open).not.toHaveBeenCalled()
+  })
 })

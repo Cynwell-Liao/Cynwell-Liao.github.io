@@ -2,7 +2,7 @@ import { z } from 'zod/mini'
 
 import { hexColorSchema, httpsUrlSchema, nonBlankTextSchema } from './primitives'
 
-export const educationItemSchema = z
+const educationItemSchema = z
   .strictObject({
     institution: nonBlankTextSchema,
     location: z.optional(nonBlankTextSchema),

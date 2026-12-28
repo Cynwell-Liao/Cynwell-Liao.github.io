@@ -353,7 +353,7 @@ describe('DesktopDock', () => {
     const user = userEvent.setup()
     const { container } = render(
       <>
-        <DesktopDock {...props} fullscreen />
+        <DesktopDock {...props} autoHide />
         <button type="button">Outside</button>
       </>
     )

@@ -129,15 +129,6 @@ Object.defineProperty(globalThis, 'ResizeObserver', {
   writable: true,
 })
 
-Object.defineProperty(window.navigator, 'userActivation', {
-  configurable: true,
-  writable: true,
-  value: {
-    hasBeenActive: true,
-    isActive: true,
-  },
-})
-
 beforeEach(() => {
   reducedMotion = true
   Object.defineProperty(window.navigator, 'userActivation', {

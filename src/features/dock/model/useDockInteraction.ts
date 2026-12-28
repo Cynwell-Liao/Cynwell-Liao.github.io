@@ -5,14 +5,14 @@ import { DOCK_ICON_SIZE, getDockSizes } from './magnification'
 import type { FocusEvent, KeyboardEvent, MouseEvent, PointerEvent } from 'react'
 
 interface DockInteractionOptions {
-  fullscreen: boolean
+  autoHide: boolean
   reducedMotion: boolean
   showMinimized: boolean
 }
 
 /** Coordinate pointer, keyboard and menu interaction across all Dock items. */
 export function useDockInteraction({
-  fullscreen,
+  autoHide,
   reducedMotion,
   showMinimized,
 }: DockInteractionOptions) {
@@ -191,7 +191,7 @@ export function useDockInteraction({
     clearLabels,
     dismissMenu,
     interactionFor,
-    isHidden: fullscreen && !revealed && !focusWithin && menu === null,
+    isHidden: autoHide && !revealed && !focusWithin && menu === null,
     menu,
     reveal,
     sizeAt,

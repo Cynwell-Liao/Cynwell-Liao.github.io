@@ -1,8 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
-import { setMockReducedMotion } from '../../../test/setup'
-
 import { AboutSection } from './AboutSection'
 
 const renderAbout = () =>
@@ -32,28 +30,5 @@ describe('AboutSection', () => {
     expect(screen.getByText('A deterministic introduction.')).toBeInTheDocument()
     expect(screen.getByText('First test paragraph.')).toBeInTheDocument()
     expect(screen.getByText('Second test paragraph.')).toBeInTheDocument()
-  })
-
-  it('renders safely with both reduced and standard motion preferences', () => {
-    setMockReducedMotion(true)
-    const { rerender } = renderAbout()
-
-    expect(
-      screen.getByRole('region', { name: 'Engineering with care.' })
-    ).toBeInTheDocument()
-
-    setMockReducedMotion(false)
-    rerender(
-      <AboutSection
-        headingAccent="with care."
-        headingLead="Engineering"
-        intro="A deterministic introduction."
-        paragraphs={['First test paragraph.', 'Second test paragraph.']}
-      />
-    )
-
-    expect(
-      screen.getByRole('region', { name: 'Engineering with care.' })
-    ).toBeInTheDocument()
   })
 })

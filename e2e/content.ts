@@ -32,3 +32,8 @@ export const projects = z
     })
   )
   .parse(readContent('projects'))
+
+export const [firstSkillCategory] = z
+  .array(z.object({ title: z.string() }))
+  .nonempty()
+  .parse(readContent('skills'))

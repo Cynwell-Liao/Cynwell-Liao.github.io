@@ -13,7 +13,7 @@ export const SECTION_IDS = [
   SECTION_ID.education,
 ] as const
 
-export type SectionId = (typeof SECTION_IDS)[number]
+type SectionId = (typeof SECTION_IDS)[number]
 export type SectionFragment = `#${SectionId}`
 
 const sectionIdSet = new Set<string>(SECTION_IDS)

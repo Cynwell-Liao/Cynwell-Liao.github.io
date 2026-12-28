@@ -38,7 +38,8 @@ async function expectFocusedBadgeVisible(badge: Locator) {
         const viewportBounds = viewport.getBoundingClientRect()
         // The two-pixel ring and its two-pixel offset must both remain visible.
         const ringSpace = 4 - 0.5
-        const clearEdge = Math.min(40, window.innerWidth * 0.06) + ringSpace
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
+        const clearEdge = Math.min(2.5 * rem, window.innerWidth * 0.06) + ringSpace
 
         return {
           keyboardFocus: element.matches(':focus-visible'),
@@ -247,8 +248,11 @@ test('certification scrolling stays paused through keyboard navigation until res
   const resume = page.getByRole('button', { name: 'Resume certification scrolling' })
   await seekContinuousScroll(track)
   await pauseButton.click()
-  await track.evaluate(async (element) => {
-    await Promise.all(element.getAnimations().map((animation) => animation.ready))
+  const pausedTime = await track.evaluate(async (element) => {
+    const [animation] = element.getAnimations()
+    if (!animation) throw new Error('Missing certification animation')
+    await animation.ready
+    return animation.currentTime
   })
 
   await resume.focus()
@@ -259,6 +263,10 @@ test('certification scrolling stays paused through keyboard navigation until res
   await moveFocus(page, resume, browserName, 'backward')
   await expect(resume).toBeFocused()
   expect(await badgePosition(badge)).toBeCloseTo(focusedPosition)
+  // The paused layout overrides transforms, so position alone can hide a ticking clock.
+  expect(
+    await track.evaluate((element) => element.getAnimations()[0]?.currentTime)
+  ).toBe(pausedTime)
 
   await page.keyboard.press('Enter')
   await expectMovingLeft(badge, focusedPosition)

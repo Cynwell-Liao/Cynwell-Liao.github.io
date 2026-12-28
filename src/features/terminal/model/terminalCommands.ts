@@ -29,7 +29,7 @@ export const commands = {
   exit: ['exit', 'Close the terminal window.'],
 } as const
 
-export type Command = keyof typeof commands
+type Command = keyof typeof commands
 export const commandNames = Object.keys(commands) as Command[]
 export const themeTargets = ['dark', 'light', 'system', 'toggle']
 export const openFlags = ['--live', '--source']

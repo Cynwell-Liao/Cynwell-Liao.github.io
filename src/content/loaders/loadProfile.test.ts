@@ -8,45 +8,20 @@ import { parseProfile } from './loadProfile'
 
 describe('profile content', () => {
   it('maps a valid raw profile without exposing legacy display fields', () => {
-    expect(parseProfile(createValidRawProfile())).toEqual({
+    const raw = createValidRawProfile()
+    const { about, hero, certifications, labels, navLinks, ...identity } = raw
+    expect(parseProfile(raw)).toEqual({
       profile: {
-        name: 'Example Engineer',
-        brandName: 'example-engineer',
-        title: 'Software Engineer',
-        about: ['I value clear contracts.', 'I test observable behavior.'],
-        githubUsername: 'example-engineer',
-        githubUrl: 'https://github.com/example-engineer',
-        repositoryUrl: 'https://github.com/example-engineer/portfolio',
-        linkedinUrl: 'https://www.linkedin.com/in/example-engineer',
-        heroCertificationsHeading: 'Certifications',
-        heroCertifications: [
-          {
-            credentialUrl: 'https://example.com/credential',
-            imageUrl: 'https://example.com/badge.png',
-            imageAlt: 'Example certification badge',
-            imageWidth: 100,
-            imageHeight: 100,
-          },
-        ],
-        aboutHeadingLead: 'Engineering',
-        aboutHeadingAccent: 'with intent.',
-        aboutIntro: 'I build reliable products.',
-        techStackSectionEyebrow: 'Tools',
-        techStackSectionTitle: 'Technology stack',
-        techStackSectionDescription: 'Tools used to build reliable systems.',
-        projectsSectionEyebrow: 'Work',
-        projectsSectionTitle: 'Projects',
-        projectsSectionDescription: 'Selected example projects.',
-        projectLiveLabel: 'View live',
-        projectSourceLabel: 'View source',
-        educationSectionEyebrow: 'Learning',
-        educationSectionTitle: 'Education',
-        educationSectionDescription: 'A history of continuous learning.',
+        ...identity,
+        ...labels,
+        about: about.paragraphs,
+        aboutHeadingLead: about.headingLead,
+        aboutHeadingAccent: about.headingAccent,
+        aboutIntro: about.intro,
+        heroCertificationsHeading: hero.certificationsHeading,
+        heroCertifications: certifications,
       },
-      navLinks: [
-        { label: 'About', href: '#about' },
-        { label: 'Projects', href: '#projects' },
-      ],
+      navLinks,
     })
   })
 

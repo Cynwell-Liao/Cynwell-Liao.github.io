@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -31,27 +31,31 @@ afterEach(() => {
 
 describe('script command-line validation', () => {
   it('rejects a non-SVG OG cover input before launching Chromium', () => {
+    const output = path.join(createTemporaryDirectory(), 'cover.png')
     const result = runScript('build-og-image.js', [
       '--input',
       path.join(repositoryRoot, 'package.json'),
       '--output',
-      path.join(createTemporaryDirectory(), 'cover.png'),
+      output,
     ])
 
     expect(result.status).toBe(1)
     expect(result.stderr).toContain('OG image input must be an SVG file')
+    expect(existsSync(output)).toBe(false)
   })
 
   it('rejects unsupported avatar image formats without writing output', () => {
+    const output = path.join(createTemporaryDirectory(), 'cover.svg')
     const result = runScript('embed-og-avatar.js', [
       '--image',
       path.join(repositoryRoot, 'package.json'),
       '--output',
-      path.join(createTemporaryDirectory(), 'cover.svg'),
+      output,
     ])
 
     expect(result.status).toBe(1)
     expect(result.stderr).toContain('Unsupported avatar image extension: .json')
+    expect(existsSync(output)).toBe(false)
   })
 
   it('rejects a bundle directory without a built index', () => {

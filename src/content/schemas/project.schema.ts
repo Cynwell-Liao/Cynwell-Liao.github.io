@@ -9,7 +9,7 @@ const projectIdSchema = nonBlankTextSchema.check(
   )
 )
 
-export const projectSchema = z
+const projectSchema = z
   .strictObject({
     id: projectIdSchema,
     title: nonBlankTextSchema,

@@ -6,7 +6,7 @@ import { useDockInteraction } from './useDockInteraction'
 
 import type { PointerEvent } from 'react'
 
-const options = { fullscreen: false, reducedMotion: false, showMinimized: false }
+const options = { autoHide: false, reducedMotion: false, showMinimized: false }
 
 const pointerEvent = (overrides: Partial<PointerEvent<HTMLElement>> = {}) =>
   ({
@@ -88,10 +88,10 @@ describe('useDockInteraction', () => {
     expect(result.current.menu).toBeNull()
   })
 
-  it('keeps a fullscreen Dock revealed while its long-press menu is open', () => {
+  it('keeps an auto-hidden Dock revealed while its long-press menu is open', () => {
     vi.useFakeTimers()
     const { result } = renderHook(() =>
-      useDockInteraction({ ...options, fullscreen: true })
+      useDockInteraction({ ...options, autoHide: true })
     )
     expect(result.current.isHidden).toBe(true)
     act(() => {

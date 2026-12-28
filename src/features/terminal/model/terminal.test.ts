@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { Project } from '@shared/types/portfolio.types'
 
+import { createSkillCategory, createSkillItem } from '../../../test/factories/portfolio'
 import { getRequired } from '../../../test/getRequired'
 
 import {
@@ -48,6 +49,23 @@ describe('terminal', () => {
 
   it('returns null for empty command input', () => {
     expect(runCommand('   ')).toBeNull()
+  })
+
+  it('lists skill categories with each skill and its note', () => {
+    const item = createSkillItem()
+    const category = createSkillCategory({ items: [item] })
+    const result = resolveTerminalCommand({
+      rawInput: 'skills',
+      profile,
+      projects,
+      theme: 'light',
+      commandHistory: [],
+      skillCategories: [category],
+    })
+    expect(result?.output).toEqual([
+      { text: category.title },
+      { text: '  ' + item.name + ' — ' + item.note },
+    ])
   })
 
   it('resolves core informational commands', () => {

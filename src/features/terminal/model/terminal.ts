@@ -22,15 +22,13 @@ import {
 import type { TerminalContent } from './terminal.types'
 import type { TerminalTone } from './terminalTheme'
 
-export type { TerminalTone } from './terminalTheme'
-
 export interface TerminalLine {
   text: string
   tone?: TerminalTone
   url?: string
 }
 
-export interface TerminalCommandResult {
+interface TerminalCommandResult {
   executedInput: string
   nextCommandHistory: string[]
   output: TerminalLine[]

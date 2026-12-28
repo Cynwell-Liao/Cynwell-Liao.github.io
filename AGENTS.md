@@ -124,8 +124,9 @@ Key conventions that cannot be inferred from tool configs alone:
   keyframes may handle simple feedback and decorative effects. Respect
   reduced-motion preferences in both cases. Framer Motion is globally mocked in
   unit tests (see `src/test/setup.ts`).
-- Keep feature-specific CSS beside its components and import it through
-  `src/index.css` so Tailwind processes it in the shared stylesheet context.
+- Keep feature-specific CSS beside its components. Import styles that use Tailwind directives
+  through `src/index.css` for shared processing. Import standalone CSS directly from the
+  component, as in the Dock and terminal. This keeps lazy feature styles with their chunk.
 - Import order: builtin → external → internal → parent → sibling → index → object → type (alphabetized, with blank lines between groups).
 - Tailwind design tokens: accent palette (pink, primary brand), secondary palette (cyan). Defined via `@theme` variables in `src/index.css`.
 - Fonts: Sora Variable (sans-serif), JetBrains Mono Variable (monospace). Loaded via `@fontsource-variable`.

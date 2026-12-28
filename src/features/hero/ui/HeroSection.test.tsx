@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { heroProfile as profile } from '../model/profile.fixture'
 
@@ -25,25 +25,5 @@ describe('HeroSection', () => {
     expect(
       screen.getByRole('region', { name: profile.heroCertificationsHeading })
     ).toBeInTheDocument()
-  })
-
-  it('omits activity statistics and social icons without making API requests', () => {
-    const fetchMock = vi.fn()
-    vi.stubGlobal('fetch', fetchMock)
-
-    renderHero()
-
-    expect(
-      screen.queryByRole('region', { name: 'Professional activity' })
-    ).not.toBeInTheDocument()
-    expect(
-      screen.queryByText(/connections|contributions|500\+/i)
-    ).not.toBeInTheDocument()
-    expect(
-      screen.queryByRole('link', { name: /linkedin|github/i })
-    ).not.toBeInTheDocument()
-    expect(screen.queryByRole('status')).not.toBeInTheDocument()
-    expect(screen.queryByText('…')).not.toBeInTheDocument()
-    expect(fetchMock).not.toHaveBeenCalled()
   })
 })

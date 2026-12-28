@@ -102,7 +102,7 @@ function App() {
         </div>
         <DesktopDock
           ref={dockRef}
-          fullscreen={terminalExpanded}
+          autoHide={terminalExpanded}
           githubUrl={profile.githubUrl}
           linkedinUrl={profile.linkedinUrl}
           terminalMinimized={terminalMinimized}

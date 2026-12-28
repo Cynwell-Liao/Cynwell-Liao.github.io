@@ -2,14 +2,14 @@ import { z } from 'zod/mini'
 
 import { hexColorSchema, iconKeySchema, nonBlankTextSchema } from './primitives'
 
-export const skillItemSchema = z.strictObject({
+const skillItemSchema = z.strictObject({
   name: nonBlankTextSchema,
   note: nonBlankTextSchema,
   icon: iconKeySchema,
   color: z.optional(hexColorSchema),
 })
 
-export const skillCategorySchema = z
+const skillCategorySchema = z
   .strictObject({
     title: nonBlankTextSchema,
     items: z.array(skillItemSchema).check(z.minLength(1)),

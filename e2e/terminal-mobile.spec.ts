@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures'
+import { fillTerminalHistory } from './terminal'
 
 for (const viewport of [
   { name: 'phone', width: 390, height: 844 },
@@ -60,8 +61,7 @@ test('long output leaves the prompt above the Dock on short screens @mobile', as
   const dock = page.getByRole('navigation', { name: 'Application Dock' })
   await dock.getByRole('button', { name: 'Terminal', exact: true }).tap()
   const input = page.getByRole('textbox', { name: 'Terminal command input' })
-  await input.fill('skills')
-  await input.press('Enter')
+  await fillTerminalHistory(input)
   for (const size of [
     { width: 320, height: 568 },
     { width: 667, height: 375 },
