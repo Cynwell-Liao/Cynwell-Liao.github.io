@@ -1,3 +1,4 @@
+import { profile } from './content'
 import { expect, moveFocus, test } from './fixtures'
 
 import type { Locator, Page } from '@playwright/test'
@@ -10,17 +11,17 @@ const viewports = [
 ] as const
 
 function marqueeElements(page: Page) {
+  const region = page.getByRole('region', { name: profile.hero.certificationsHeading })
   return {
-    marquee: page.locator('.hero-cert-marquee'),
-    fade: page.locator('.hero-cert-marquee__fade'),
-    viewport: page.locator('.hero-cert-marquee__viewport'),
-    track: page.locator('.hero-cert-marquee__track'),
-    originals: page.locator('.hero-cert-marquee__set:not([data-clone="true"])'),
-    clones: page.locator('.hero-cert-marquee__set[data-clone="true"]'),
-    badges: page.locator(
-      '.hero-cert-marquee__set:not([data-clone="true"]) .hero-cert-marquee__badge-link'
-    ),
-    pauseButton: page.getByRole('button', { name: 'Pause certification scrolling' }),
+    originals: region.getByRole('list'),
+    badges: region.getByRole('link'),
+    pauseButton: region.getByRole('button', { name: 'Pause certification scrolling' }),
+    // The scrolling layers and decorative copies have no accessible roles.
+    marquee: region.locator('.hero-cert-marquee'),
+    fade: region.locator('.hero-cert-marquee__fade'),
+    viewport: region.locator('.hero-cert-marquee__viewport'),
+    track: region.locator('.hero-cert-marquee__track'),
+    clones: region.locator('ul[aria-hidden="true"]'),
     themeToggle: page
       .getByRole('banner')
       .getByRole('button', { name: /Switch to (light|dark) mode/ }),
@@ -89,22 +90,22 @@ test('a mouse-like pointer zooms certifications when the device reports no hover
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
   const badge = marqueeElements(page).badges.first()
+  const width = () => badge.evaluate((element) => element.getBoundingClientRect().width)
+  const restingWidth = await width()
 
   await badge.evaluate((element) => {
     element.dispatchEvent(
       new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })
     )
   })
-  await expect(badge).toHaveAttribute('data-pointer-hover', 'true')
-  await expect(badge).toHaveCSS('transform', 'matrix(1.05, 0, 0, 1.05, 0, 0)')
+  await expect.poll(width).toBeGreaterThan(restingWidth)
 
   await badge.evaluate((element) => {
     element.dispatchEvent(
       new PointerEvent('pointerout', { bubbles: true, pointerType: 'mouse' })
     )
   })
-  await expect(badge).not.toHaveAttribute('data-pointer-hover')
-  await expect(badge).toHaveCSS('transform', 'none')
+  await expect.poll(width).toBeCloseTo(restingWidth)
 })
 
 for (const phase of ['midway', 'wrap', 'untouched'] as const) {
@@ -115,12 +116,12 @@ for (const phase of ['midway', 'wrap', 'untouched'] as const) {
       await page.goto('/')
       const { viewport, track, badges, pauseButton } = marqueeElements(page)
       await pauseButton.scrollIntoViewIfNeeded()
-      // Hold the animation clock at the same frame across both clicks.
+      // Freeze elapsed time for pixel comparisons. Only the buttons change play state.
       await track.evaluate((element, phase) => {
         const animations = element.getAnimations()
         const time = phase === 'wrap' ? 22_000 : 12_000
         for (const animation of animations) {
-          animation.pause()
+          animation.playbackRate = 0
           animation.currentTime = time
         }
       }, phase)
@@ -166,7 +167,7 @@ for (const phase of ['midway', 'wrap', 'untouched'] as const) {
       expect(displacement).toBeLessThan(1)
       const resumedPosition = await badgePosition(badge)
       await track.evaluate((element) => {
-        for (const animation of element.getAnimations()) animation.play()
+        for (const animation of element.getAnimations()) animation.playbackRate = 1
       })
       await expectMovingLeft(badge, resumedPosition)
     }
@@ -375,12 +376,10 @@ test('touch-tablet scrolling keeps the edge fade outside the scrolling layer @mo
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/')
 
-  const { viewport, track, fade } = marqueeElements(page)
+  const { viewport, badges, fade } = marqueeElements(page)
   await expect(fade).toHaveCSS('mask-image', /linear-gradient/)
   await expect(viewport).toHaveCSS('mask-image', 'none')
-  await expect(track).toHaveCSS('animation-name', 'hero-cert-marquee-scroll')
-  await expect(track).toHaveCSS('animation-delay', '0s')
-  await expect(track).toHaveCSS('will-change', 'auto')
+  await expectMovingLeft(badges.first())
 })
 
 for (const size of viewports) {
@@ -432,7 +431,7 @@ for (const size of viewports) {
 
     await page.keyboard.press('Tab')
     await expectScrollReset(viewport)
-    await expect(track).toHaveCSS('animation-name', /hero-cert-marquee-scroll/)
+    await expectMovingLeft(badges.first())
     await expect(clones).toBeVisible()
 
     for (let index = count - 1; index >= 0; index -= 1) {
@@ -446,7 +445,7 @@ for (const size of viewports) {
     await moveFocus(page, pauseButton, browserName, 'backward')
     await expect(pauseButton).toBeFocused()
     await expectScrollReset(viewport)
-    await expect(track).toHaveCSS('animation-name', /hero-cert-marquee-scroll/)
+    await expectMovingLeft(badges.first())
     await expect(clones).toBeVisible()
   })
 }

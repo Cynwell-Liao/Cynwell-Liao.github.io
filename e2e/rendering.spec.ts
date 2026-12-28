@@ -193,6 +193,12 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
     await page.emulateMedia({ reducedMotion })
     await page.goto('/')
     const card = page.locator('#projects').getByRole('article').first()
+    // Reduced motion must show the content even before the first intersection.
+    await expect(card).not.toBeInViewport()
+    const opacity = () =>
+      card.evaluate((element) => Number(getComputedStyle(element).opacity))
+    if (reducedMotion === 'reduce') await expect(card).toHaveCSS('opacity', '1')
+    else await expect.poll(opacity).toBeCloseTo(0, 2)
     // Reproduce tall content independently of the current project descriptions.
     await card.evaluate((element) => {
       element.style.minHeight = '600vh'
@@ -200,6 +206,14 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
     })
     await expect(card).toBeInViewport()
     await expect(card).toHaveCSS('opacity', '1')
+    if (reducedMotion === 'no-preference') {
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+      await expect(card).not.toBeInViewport()
+      // A revealed card must stay readable on the next pass.
+      await card.scrollIntoViewIfNeeded()
+      await expect(card).toBeInViewport()
+      expect(await opacity()).toBe(1)
+    }
   })
 }
 

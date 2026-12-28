@@ -1,6 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
+import { setMockReducedMotion } from '../../../test/setup'
+
 import { AboutSection } from './AboutSection'
 
 const renderAbout = () =>
@@ -15,6 +17,7 @@ const renderAbout = () =>
 
 describe('AboutSection', () => {
   it('exposes a labelled section and renders every supplied paragraph', () => {
+    setMockReducedMotion(false)
     renderAbout()
 
     const heading = screen.getByRole('heading', {
