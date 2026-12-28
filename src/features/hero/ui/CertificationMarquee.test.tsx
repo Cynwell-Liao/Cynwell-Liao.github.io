@@ -72,31 +72,28 @@ describe('CertificationMarquee', () => {
     expect(button).toHaveAccessibleName('Pause certification scrolling')
   })
 
-  it('skips the desktop entrance when scrolling back to the start of a loop', async () => {
+  it('resumes at the same fraction of the configured animation after scrolling', async () => {
     const user = userEvent.setup()
     const { viewport } = renderMarquee()
     const track = viewport.querySelector<HTMLElement>('.hero-cert-marquee__track')
     if (!track) throw new Error('Missing certification track')
-    const entryDuration = 4000
-    const animations = [0, entryDuration].map((delay) => ({
+    const loop = {
       currentTime: 1000,
-      effect: { getTiming: () => ({ delay }) },
-    }))
-    Object.defineProperty(track, 'getAnimations', { value: () => animations })
-    vi.spyOn(track, 'getBoundingClientRect').mockReturnValue(bounds(100, 1300))
+      effect: { getComputedTiming: () => ({ duration: 8000 }) },
+    }
+    Object.defineProperty(track, 'getAnimations', { value: () => [loop] })
+    Object.defineProperty(viewport, 'scrollWidth', { value: 1200 })
+    vi.spyOn(track, 'getBoundingClientRect').mockReturnValue(bounds(-50, 1150))
 
     await user.click(
       screen.getByRole('button', { name: 'Pause certification scrolling' })
     )
-    viewport.scrollLeft = 400
+    viewport.scrollLeft = 500
     fireEvent.scroll(viewport)
     await user.click(
       screen.getByRole('button', { name: 'Resume certification scrolling' })
     )
-    expect(animations.map(({ currentTime }) => currentTime)).toEqual([
-      entryDuration,
-      entryDuration,
-    ])
+    expect(loop.currentTime).toBe(2000)
   })
 
   it('leaves touch panning to the browser and ignores small or cancelled mouse movements', async () => {

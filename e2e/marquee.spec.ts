@@ -64,10 +64,7 @@ async function seekContinuousScroll(track: Locator, elapsedMs = 0) {
   await track.evaluate((element, elapsed) => {
     const animations = element.getAnimations()
     if (!animations.length) throw new Error('Expected an animated certification track')
-    const start = Math.max(
-      ...animations.map((animation) => animation.effect?.getTiming().delay ?? 0)
-    )
-    for (const animation of animations) animation.currentTime = start + elapsed
+    for (const animation of animations) animation.currentTime = elapsed
   }, elapsedMs)
 }
 
@@ -107,11 +104,9 @@ test('a mouse-like pointer zooms certifications when the device reports no hover
   await expect(badge).toHaveCSS('transform', 'none')
 })
 
-for (const phase of ['entry', 'midway', 'wrap', 'untouched'] as const) {
+for (const phase of ['midway', 'wrap', 'untouched'] as const) {
   test(
-    'certifications resume at the last visible position — ' +
-      phase +
-      (phase === 'entry' ? ' @desktop' : ''),
+    'certifications resume at the last visible position — ' + phase,
     async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'no-preference' })
       await page.goto('/')
@@ -120,11 +115,7 @@ for (const phase of ['entry', 'midway', 'wrap', 'untouched'] as const) {
       // Hold the animation clock at the same frame across both clicks.
       await track.evaluate((element, phase) => {
         const animations = element.getAnimations()
-        const entry = Math.max(
-          ...animations.map((a) => a.effect?.getTiming().delay ?? 0)
-        )
-        const time =
-          phase === 'entry' ? entry / 2 : entry + (phase === 'wrap' ? 22_000 : 12_000)
+        const time = phase === 'wrap' ? 22_000 : 12_000
         for (const animation of animations) {
           animation.pause()
           animation.currentTime = time
@@ -268,80 +259,26 @@ test('certification scrolling stays paused through keyboard navigation until res
   await expectMovingLeft(badge, focusedPosition)
 })
 
-test('the first certification enters from the right before continuous scrolling @desktop', async ({
+test('desktop starts with badges filling the row from the left @desktop', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/')
-
   const { viewport, track, badges } = marqueeElements(page)
-  const timing = await track.evaluate((element) => {
-    const animations = element.getAnimations()
-    for (const animation of animations) {
+  await track.evaluate((element) => {
+    for (const animation of element.getAnimations()) {
       animation.pause()
       animation.currentTime = 0
     }
-    const entry = animations.find(
-      (animation) =>
-        animation instanceof CSSAnimation &&
-        animation.animationName === 'hero-cert-marquee-enter'
-    )
-    const scroll = animations.find(
-      (animation) =>
-        animation instanceof CSSAnimation &&
-        animation.animationName === 'hero-cert-marquee-scroll'
-    )
-    const viewport = element.parentElement
-    const originalSet = element.querySelector(
-      '.hero-cert-marquee__set:not([data-clone="true"])'
-    )
-    if (!entry || !scroll || !viewport || !originalSet) {
-      throw new Error('Certification marquee animation is incomplete')
-    }
-    return {
-      entryDuration: Number(entry.effect?.getTiming().duration),
-      scrollDelay: scroll.effect?.getTiming().delay ?? 0,
-      setWidth: originalSet.getBoundingClientRect().width,
-      viewportWidth: viewport.clientWidth,
-    }
   })
-  expect(timing.entryDuration).toBeCloseTo(
-    24_000 * (timing.viewportWidth / timing.setWidth),
-    0
-  )
-  expect(timing.scrollDelay).toBeCloseTo(timing.entryDuration, 0)
-
-  const initialPosition = await Promise.all(
-    [badges.first(), viewport].map((locator) =>
-      locator.evaluate((element) => {
-        const bounds = element.getBoundingClientRect()
-        return { left: bounds.left, right: bounds.right }
-      })
-    )
-  )
-  const [badgePosition, viewportPosition] = initialPosition
-  if (!badgePosition || !viewportPosition) throw new Error('Missing marquee bounds')
-  expect(badgePosition.left).toBeGreaterThanOrEqual(viewportPosition.right)
-
-  await track.evaluate((element, entryDuration) => {
-    for (const animation of element.getAnimations()) {
-      animation.currentTime = entryDuration + 1
-    }
-  }, timing.entryDuration)
-  await expect
-    .poll(() =>
-      badges.first().evaluate((element) => {
-        const viewport = element.closest('.hero-cert-marquee__viewport')
-        if (!viewport) throw new Error('Certification viewport is missing')
-        const badgeBounds = element.getBoundingClientRect()
-        const viewportBounds = viewport.getBoundingClientRect()
-        return (
-          badgeBounds.left >= viewportBounds.left &&
-          badgeBounds.right <= viewportBounds.right
-        )
-      })
-    )
-    .toBe(true)
+  const row = await viewport.boundingBox()
+  if (!row) throw new Error('Missing certification viewport')
+  const first = await badgePosition(badges.first())
+  const last = await badgePosition(badges.last())
+  expect(first).toBeGreaterThan(row.x)
+  expect(first).toBeLessThan(row.x + row.width * 0.15)
+  expect(last).toBeGreaterThan(row.x + row.width * 0.85)
+  expect(last).toBeLessThan(row.x + row.width)
 })
 
 test('touch devices show moving credential names while badge images are pending @mobile', async ({
@@ -368,6 +305,53 @@ test('touch devices show moving credential names while badge images are pending 
   }
   await expect(first.getByRole('img')).toHaveCSS('opacity', '1')
   await expectMovingLeft(first)
+})
+
+test('paused badges remain painted before the first swipe @mobile', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  // The shared fixture uses transparent images. Give the badges a distinct color
+  // so a blank composited layer fails even when the links still have bounds.
+  await page.route(/^https:/u, async (route) => {
+    if (route.request().resourceType() !== 'image') return route.fallback()
+    await route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="lime"/></svg>',
+    })
+  })
+  await page.goto('/')
+  const { viewport, track, pauseButton, badges } = marqueeElements(page)
+  await expect(badges.first().getByRole('img')).toHaveCSS('opacity', '1')
+  await expectMovingLeft(badges.first())
+  await pauseButton.tap()
+  await expect(track).toHaveCSS('transform', 'none')
+  await expect(track).toHaveCSS('translate', 'none')
+  const box = await viewport.boundingBox()
+  if (!box) throw new Error('Missing certification viewport')
+  const strip = await page.screenshot({
+    clip: { ...box, y: Math.floor(box.y + box.height / 2), height: 1 },
+    scale: 'css',
+  })
+  const painted = await page.evaluate(async (bytes) => {
+    const image = await createImageBitmap(
+      new Blob([new Uint8Array(bytes)], { type: 'image/png' })
+    )
+    const canvas = document.createElement('canvas')
+    canvas.width = image.width
+    canvas.height = 1
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error('Cannot inspect badge pixels')
+    context.drawImage(image, 0, 0)
+    image.close()
+    const pixels = context.getImageData(0, 0, canvas.width, 1).data
+    let green = 0
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (pixels[i] === 0 && pixels[i + 1] === 255 && pixels[i + 2] === 0) green++
+    }
+    return green / canvas.width
+  }, Array.from(strip))
+  expect(painted).toBeGreaterThan(0.5)
 })
 
 test('touch-tablet certification scrolling avoids the masked WebKit compositing path @mobile', async ({
@@ -543,16 +527,15 @@ test('rapid reverse traversal cancels page scrolling away from the focused badge
   }
 })
 
-test('pointer hover keeps the entry and continuous certification animations moving @desktop', async ({
+test('certifications scroll immediately and keep moving on hover @desktop', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/')
 
-  const { marquee, viewport, track, clones, badges } = marqueeElements(page)
-  await marquee.hover()
+  const { marquee, viewport, clones, badges } = marqueeElements(page)
   await expectMovingLeft(badges.first())
-  await seekContinuousScroll(track)
+  await marquee.hover()
   await expectMovingLeft(badges.first())
   await expect(viewport).toHaveCSS('overflow-x', 'hidden')
   await expect(clones).toBeVisible()

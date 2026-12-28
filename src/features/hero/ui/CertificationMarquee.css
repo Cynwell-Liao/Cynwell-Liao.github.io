@@ -17,10 +17,7 @@
   display: flex;
   width: max-content;
   min-width: 200%;
-  animation:
-    hero-cert-marquee-enter var(--hero-cert-marquee-entry-duration, 24s) linear,
-    hero-cert-marquee-scroll 24s linear var(--hero-cert-marquee-entry-duration, 24s)
-      infinite reverse;
+  animation: hero-cert-marquee-scroll 24s linear infinite;
 }
 
 @utility hero-cert-marquee__set {
@@ -56,19 +53,10 @@
 
 @keyframes hero-cert-marquee-scroll {
   from {
+    transform: translateX(0);
+  }
+  to {
     transform: translateX(-50%);
-  }
-  to {
-    transform: translateX(0);
-  }
-}
-
-@keyframes hero-cert-marquee-enter {
-  from {
-    transform: translateX(var(--hero-cert-marquee-entry-distance, 100vw));
-  }
-  to {
-    transform: translateX(0);
   }
 }
 
@@ -89,10 +77,6 @@
  * decorative edge fade, so keep the continuous track on an unmasked layer.
  */
 @media (hover: none) and (pointer: coarse) {
-  .hero-cert-marquee__track {
-    animation: hero-cert-marquee-scroll 24s linear infinite reverse;
-  }
-
   .hero-cert-marquee__viewport {
     -webkit-mask-image: none;
     mask-image: none;
@@ -128,10 +112,6 @@
     animation-play-state: paused;
     transform: none !important;
     min-width: 300%;
-
-    &[data-entering] > :first-child {
-      visibility: hidden;
-    }
   }
 
   .hero-cert-marquee__track:not([data-paused]):has(:focus-visible) {

@@ -12,7 +12,6 @@ interface CertificationMarqueeProps {
 }
 
 const FOCUS_RING_PADDING_PX = 8
-const MARQUEE_LOOP_DURATION_MS = 24_000
 const DRAG_THRESHOLD_PX = 5
 
 function useMouseDrag(): HTMLAttributes<HTMLDivElement> {
@@ -199,17 +198,12 @@ export function CertificationMarquee({
     }
 
     if (viewport.scrollLeft !== initialScroll.current) {
-      // All three copies share the same loop phase. Seek past the desktop
-      // entry animation before CSS resumes playback on the two-copy track.
+      // Map the visible position in any copy onto one CSS animation cycle.
       const width = getSetWidth(track)
-      const progress = (viewport.scrollLeft % width) / width
-      const animations = track.getAnimations()
-      const entry = Math.max(
-        0,
-        ...animations.map((animation) => animation.effect?.getTiming().delay ?? 0)
-      )
-      for (const animation of animations) {
-        animation.currentTime = entry + progress * MARQUEE_LOOP_DURATION_MS
+      const [loop] = track.getAnimations()
+      const duration = loop?.effect?.getComputedTiming().duration
+      if (loop && typeof duration === 'number' && width > 0) {
+        loop.currentTime = ((viewport.scrollLeft % width) / width) * duration
       }
     }
     setPauseOffset(null)
@@ -225,27 +219,16 @@ export function CertificationMarquee({
       viewport.scrollLeft = 0
       return
     }
-    const target = getSetWidth(track) + pauseOffset
-    viewport.scrollLeft = target
+    // Leave the paused track untransformed, including before the first swipe.
+    viewport.scrollLeft = getSetWidth(track) + pauseOffset
     initialScroll.current = viewport.scrollLeft
-    // Native scrolling rounds to device pixels and clamps at the start of entry.
-    track.style.translate = String(viewport.scrollLeft - target) + 'px'
-    track.toggleAttribute('data-entering', pauseOffset < 0)
-    return () => {
-      track.style.removeProperty('translate')
-      track.removeAttribute('data-entering')
-    }
   }, [pauseOffset])
 
   function loopScroll() {
     const viewport = viewportRef.current
     const track = trackRef.current
     if (!viewport || !track || viewport.scrollLeft === initialScroll.current) return
-    if (initialScroll.current !== null) {
-      initialScroll.current = null
-      track.removeAttribute('data-entering')
-      track.style.removeProperty('translate')
-    }
+    initialScroll.current = null
     const width = getSetWidth(track)
     const left = viewport.scrollLeft
     // Recenter by a whole set before the viewport reaches either end.
@@ -259,39 +242,6 @@ export function CertificationMarquee({
     ? 'Resume certification scrolling'
     : 'Pause certification scrolling'
   const ActionIcon = paused ? FaPlay : FaPause
-
-  useLayoutEffect(() => {
-    const viewport = viewportRef.current
-    const track = trackRef.current
-    const originalSet = track?.querySelector<HTMLElement>(
-      '.hero-cert-marquee__set:not([data-clone="true"])'
-    )
-    if (!viewport || !track || !originalSet) return
-
-    const syncEntryTiming = () => {
-      const entryDistance = viewport.clientWidth
-      const setWidth = originalSet.getBoundingClientRect().width
-      if (entryDistance <= 0 || setWidth <= 0) return
-
-      const entryDuration = MARQUEE_LOOP_DURATION_MS * (entryDistance / setWidth)
-      track.style.setProperty(
-        '--hero-cert-marquee-entry-distance',
-        `${String(entryDistance)}px`
-      )
-      track.style.setProperty(
-        '--hero-cert-marquee-entry-duration',
-        `${String(entryDuration)}ms`
-      )
-    }
-
-    syncEntryTiming()
-    const observer = new ResizeObserver(syncEntryTiming)
-    observer.observe(viewport)
-    observer.observe(originalSet)
-    return () => {
-      observer.disconnect()
-    }
-  }, [certifications])
 
   return (
     <section aria-labelledby="hero-certifications-heading" className="mt-8 w-full">
