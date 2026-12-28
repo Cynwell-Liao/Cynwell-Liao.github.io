@@ -4,7 +4,7 @@ import { FaPause, FaPlay } from 'react-icons/fa'
 import { usePointerFeedback } from '@shared/lib/pointer/usePointerFeedback'
 import type { CertificationItem } from '@shared/types/portfolio.types'
 
-import type { FocusEvent } from 'react'
+import type { FocusEvent, HTMLAttributes } from 'react'
 
 interface CertificationMarqueeProps {
   certifications: readonly CertificationItem[]
@@ -13,6 +13,51 @@ interface CertificationMarqueeProps {
 
 const FOCUS_RING_PADDING_PX = 8
 const MARQUEE_LOOP_DURATION_MS = 24_000
+const DRAG_THRESHOLD_PX = 5
+
+function useMouseDrag(): HTMLAttributes<HTMLDivElement> {
+  const drag = useRef<{ x: number; moved: boolean } | null>(null)
+
+  return {
+    onPointerDown(event) {
+      drag.current = null
+      if (
+        event.pointerType !== 'mouse' ||
+        event.button !== 0 ||
+        !(event.target instanceof Element)
+      ) {
+        return
+      }
+      // Capture on the pressed element so ordinary clicks still reach the link.
+      event.target.setPointerCapture(event.pointerId)
+      drag.current = { x: event.clientX, moved: false }
+    },
+    onDragStart(event) {
+      if (drag.current) event.preventDefault()
+    },
+    onPointerMove(event) {
+      const active = drag.current
+      if (!active || event.pointerType !== 'mouse' || event.buttons !== 1) return
+      const delta = active.x - event.clientX
+      if (!active.moved && Math.abs(delta) < DRAG_THRESHOLD_PX) return
+      active.moved = true
+      active.x = event.clientX
+      // Apply deltas so crossing a loop boundary keeps the pointer aligned.
+      event.currentTarget.scrollLeft += delta
+    },
+    onPointerCancel() {
+      drag.current = null
+    },
+    onClickCapture(event) {
+      if (drag.current?.moved && event.detail > 0) event.preventDefault()
+      drag.current = null
+    },
+  }
+}
+
+function getSetWidth(track: HTMLElement) {
+  return track.getBoundingClientRect().width / track.childElementCount
+}
 
 function revealBadge(badge: HTMLAnchorElement, viewport: HTMLDivElement) {
   // Cancel any smooth scroll started by the previous focused link before deciding
@@ -140,14 +185,34 @@ export function CertificationMarquee({
   const trackRef = useRef<HTMLDivElement>(null)
   const [pauseOffset, setPauseOffset] = useState<number | null>(null)
   const paused = pauseOffset !== null
+  const mouseDrag = useMouseDrag()
   const initialScroll = useRef<number | null>(null)
 
   function togglePause() {
     const track = trackRef.current
     const viewport = viewportRef.current
     if (!track || !viewport) return
-    const origin = viewport.getBoundingClientRect().left + track.offsetLeft
-    setPauseOffset(paused ? null : origin - track.getBoundingClientRect().left)
+    if (!paused) {
+      const origin = viewport.getBoundingClientRect().left + track.offsetLeft
+      setPauseOffset(origin - track.getBoundingClientRect().left)
+      return
+    }
+
+    if (viewport.scrollLeft !== initialScroll.current) {
+      // All three copies share the same loop phase. Seek past the desktop
+      // entry animation before CSS resumes playback on the two-copy track.
+      const width = getSetWidth(track)
+      const progress = (viewport.scrollLeft % width) / width
+      const animations = track.getAnimations()
+      const entry = Math.max(
+        0,
+        ...animations.map((animation) => animation.effect?.getTiming().delay ?? 0)
+      )
+      for (const animation of animations) {
+        animation.currentTime = entry + progress * MARQUEE_LOOP_DURATION_MS
+      }
+    }
+    setPauseOffset(null)
   }
 
   useLayoutEffect(() => {
@@ -160,7 +225,7 @@ export function CertificationMarquee({
       viewport.scrollLeft = 0
       return
     }
-    const target = track.getBoundingClientRect().width / 3 + pauseOffset
+    const target = getSetWidth(track) + pauseOffset
     viewport.scrollLeft = target
     initialScroll.current = viewport.scrollLeft
     // Native scrolling rounds to device pixels and clamps at the start of entry.
@@ -181,7 +246,7 @@ export function CertificationMarquee({
       track.removeAttribute('data-entering')
       track.style.removeProperty('translate')
     }
-    const width = track.getBoundingClientRect().width / 3
+    const width = getSetWidth(track)
     const left = viewport.scrollLeft
     // Recenter by a whole set before the viewport reaches either end.
     const buffer = width / 4
@@ -249,6 +314,7 @@ export function CertificationMarquee({
       </div>
       <div className="glass-panel hero-cert-marquee">
         <div
+          {...(paused ? mouseDrag : {})}
           className="hero-cert-marquee__viewport"
           onBlur={paused ? undefined : resetScrollOnBlur}
           onFocus={revealFocusedBadge}

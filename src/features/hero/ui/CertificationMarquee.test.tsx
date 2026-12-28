@@ -72,6 +72,57 @@ describe('CertificationMarquee', () => {
     expect(button).toHaveAccessibleName('Pause certification scrolling')
   })
 
+  it('skips the desktop entrance when scrolling back to the start of a loop', async () => {
+    const user = userEvent.setup()
+    const { viewport } = renderMarquee()
+    const track = viewport.querySelector<HTMLElement>('.hero-cert-marquee__track')
+    if (!track) throw new Error('Missing certification track')
+    const entryDuration = 4000
+    const animations = [0, entryDuration].map((delay) => ({
+      currentTime: 1000,
+      effect: { getTiming: () => ({ delay }) },
+    }))
+    Object.defineProperty(track, 'getAnimations', { value: () => animations })
+    vi.spyOn(track, 'getBoundingClientRect').mockReturnValue(bounds(100, 1300))
+
+    await user.click(
+      screen.getByRole('button', { name: 'Pause certification scrolling' })
+    )
+    viewport.scrollLeft = 400
+    fireEvent.scroll(viewport)
+    await user.click(
+      screen.getByRole('button', { name: 'Resume certification scrolling' })
+    )
+    expect(animations.map(({ currentTime }) => currentTime)).toEqual([
+      entryDuration,
+      entryDuration,
+    ])
+  })
+
+  it('leaves touch panning to the browser and ignores small or cancelled mouse movements', async () => {
+    const user = userEvent.setup()
+    const { viewport } = renderMarquee()
+    await user.click(
+      screen.getByRole('button', { name: 'Pause certification scrolling' })
+    )
+    const capture = vi.fn()
+    viewport.setPointerCapture = capture
+    viewport.scrollLeft = 100
+    fireEvent.pointerDown(viewport, { pointerType: 'touch', clientX: 80 })
+    fireEvent.pointerMove(viewport, { pointerType: 'touch', buttons: 1, clientX: 40 })
+    expect(capture).not.toHaveBeenCalled()
+    expect(viewport.scrollLeft).toBe(100)
+
+    fireEvent.pointerDown(viewport, { pointerType: 'mouse', button: 0, clientX: 80 })
+    fireEvent.pointerMove(viewport, { pointerType: 'mouse', buttons: 1, clientX: 78 })
+    expect(viewport.scrollLeft).toBe(100)
+    fireEvent.pointerMove(viewport, { pointerType: 'mouse', buttons: 1, clientX: 60 })
+    expect(viewport.scrollLeft).toBe(120)
+    fireEvent.pointerCancel(viewport)
+    fireEvent.pointerMove(viewport, { pointerType: 'mouse', buttons: 1, clientX: 40 })
+    expect(viewport.scrollLeft).toBe(120)
+  })
+
   it('keeps one semantic certification set and non-tabbable visual clones', () => {
     const { container, badges } = renderMarquee()
 

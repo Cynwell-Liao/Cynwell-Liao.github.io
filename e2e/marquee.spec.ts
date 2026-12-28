@@ -107,9 +107,9 @@ test('a mouse-like pointer zooms certifications when the device reports no hover
   await expect(badge).toHaveCSS('transform', 'none')
 })
 
-for (const phase of ['entry', 'midway', 'wrap'] as const) {
+for (const phase of ['entry', 'midway', 'wrap', 'untouched'] as const) {
   test(
-    'certifications resume from the pause point after manual scrolling during ' +
+    'certifications resume at the last visible position — ' +
       phase +
       (phase === 'entry' ? ' @desktop' : ''),
     async ({ page }) => {
@@ -124,9 +124,9 @@ for (const phase of ['entry', 'midway', 'wrap'] as const) {
           ...animations.map((a) => a.effect?.getTiming().delay ?? 0)
         )
         const time =
-          phase === 'entry' ? entry / 2 : entry + (phase === 'midway' ? 12_000 : 22_000)
+          phase === 'entry' ? entry / 2 : entry + (phase === 'wrap' ? 22_000 : 12_000)
         for (const animation of animations) {
-          animation.playbackRate = 0
+          animation.pause()
           animation.currentTime = time
         }
       }, phase)
@@ -135,20 +135,87 @@ for (const phase of ['entry', 'midway', 'wrap'] as const) {
       await pauseButton.click()
       await expect(viewport).toHaveCSS('overflow-x', 'auto')
       expect(Math.abs((await badgePosition(badge)) - position)).toBeLessThan(1)
-      await viewport.evaluate((element) => {
-        element.scrollLeft += 90
+      if (phase !== 'untouched') {
+        await viewport.evaluate(
+          (element, delta) => {
+            element.scrollLeft += delta
+          },
+          phase === 'midway' ? -120 : 180
+        )
+        await expect
+          .poll(async () => Math.abs((await badgePosition(badge)) - position))
+          .toBeGreaterThan(50)
+      }
+      // At a loop boundary a different copy may occupy the same visible slot.
+      const visibleBadge = await viewport.evaluate((element) => {
+        const box = element.getBoundingClientRect()
+        const center = box.left + box.width / 2
+        const links = Array.from(element.querySelectorAll('a'))
+        const link = links.find((item) => {
+          const rect = item.getBoundingClientRect()
+          return rect.left >= center - 100 && rect.right <= box.right
+        })
+        if (!link) throw new Error('Missing visible badge')
+        return { href: link.href, left: link.getBoundingClientRect().left }
       })
-      expect(Math.abs((await badgePosition(badge)) - position)).toBeGreaterThan(50)
       await page.getByRole('button', { name: 'Resume certification scrolling' }).click()
       await expectScrollReset(viewport)
-      expect(Math.abs((await badgePosition(badge)) - position)).toBeLessThan(1)
+      const displacement = await viewport.evaluate(
+        (element, saved) =>
+          Math.min(
+            ...Array.from(element.querySelectorAll('a'))
+              .filter((link) => link.href === saved.href)
+              .map((link) => Math.abs(link.getBoundingClientRect().left - saved.left))
+          ),
+        visibleBadge
+      )
+      expect(displacement).toBeLessThan(1)
+      const resumedPosition = await badgePosition(badge)
       await track.evaluate((element) => {
-        for (const animation of element.getAnimations()) animation.playbackRate = 1
+        for (const animation of element.getAnimations()) animation.play()
       })
-      await expectMovingLeft(badge, position)
+      await expectMovingLeft(badge, resumedPosition)
     }
   )
 }
+
+test('dragging a paused badge scrolls without activating its link @desktop', async ({
+  page,
+  context,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  const { viewport, track, badges, pauseButton } = marqueeElements(page)
+  await pauseButton.scrollIntoViewIfNeeded()
+  await seekContinuousScroll(track)
+  await pauseButton.click()
+  const badge = badges.first()
+  await badge.hover()
+  const scrollLeft = () => viewport.evaluate((element) => element.scrollLeft)
+  const start = await scrollLeft()
+  const bounds = await badge.boundingBox()
+  if (!bounds) throw new Error('Missing badge bounds')
+  const href = await badge.getAttribute('href')
+  if (!href) throw new Error('Missing credential URL')
+  await context.route(href, (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<title>Credential</title>' })
+  )
+  await page.mouse.down()
+  await page.mouse.move(
+    bounds.x + bounds.width / 2 + 80,
+    bounds.y + bounds.height / 2,
+    { steps: 8 }
+  )
+  await page.mouse.up()
+  await expect.poll(scrollLeft).toBeLessThan(start - 70)
+  expect(context.pages()).toHaveLength(1)
+  const opened = context.waitForEvent('page')
+  await badge.click()
+  const credential = await opened
+  await expect(credential).toHaveURL(href)
+  expect(context.pages()).toHaveLength(2)
+  await credential.close()
+})
 
 test('paused certifications scroll across both ends without a gap', async ({
   page,
@@ -158,6 +225,8 @@ test('paused certifications scroll across both ends without a gap', async ({
   const { viewport, track, pauseButton, originals } = marqueeElements(page)
   await seekContinuousScroll(track, 12_000)
   await pauseButton.click()
+  await expect(viewport).toHaveCSS('scrollbar-width', 'none')
+  await expect(viewport).toHaveCSS('touch-action', 'auto')
   const width = await originals.evaluate(
     (element) => element.getBoundingClientRect().width
   )
@@ -186,7 +255,6 @@ test('certification scrolling stays paused through keyboard navigation until res
   await track.evaluate(async (element) => {
     await Promise.all(element.getAnimations().map((animation) => animation.ready))
   })
-  const pausedPosition = await badgePosition(badge)
 
   await resume.focus()
   await moveFocus(page, badge, browserName)
@@ -197,7 +265,7 @@ test('certification scrolling stays paused through keyboard navigation until res
   expect(await badgePosition(badge)).toBeCloseTo(focusedPosition)
 
   await page.keyboard.press('Enter')
-  await expectMovingLeft(badge, pausedPosition)
+  await expectMovingLeft(badge, focusedPosition)
 })
 
 test('the first certification enters from the right before continuous scrolling @desktop', async ({

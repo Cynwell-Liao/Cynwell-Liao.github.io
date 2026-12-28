@@ -104,6 +104,24 @@
     overflow-x: auto;
     mask-image: none;
     overscroll-behavior-x: contain;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  .hero-cert-marquee__viewport:has([data-paused]) {
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+
+    & :any-link {
+      cursor: inherit;
+    }
+    &:active {
+      cursor: grabbing;
+    }
   }
 
   .hero-cert-marquee__track[data-paused] {
