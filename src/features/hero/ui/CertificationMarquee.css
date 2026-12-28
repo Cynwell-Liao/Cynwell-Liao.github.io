@@ -2,15 +2,22 @@
   @apply relative w-full;
 }
 
-@utility hero-cert-marquee__viewport {
-  @apply relative overflow-hidden p-2;
+/* Keep the mask stationary while the viewport scrolls underneath it. */
+@utility hero-cert-marquee__fade {
+  --badge-fade: min(2.5rem, 6vw);
+  --badge-inset: calc(var(--badge-fade) + 0.5rem);
   mask-image: linear-gradient(
     to right,
     transparent,
-    #000 2.5rem,
-    #000 calc(100% - 2.5rem),
+    #000 var(--badge-fade),
+    #000 calc(100% - var(--badge-fade)),
     transparent
   );
+}
+
+@utility hero-cert-marquee__viewport {
+  @apply relative overflow-hidden p-2;
+  scroll-padding-inline: var(--badge-inset);
 }
 
 @utility hero-cert-marquee__track {
@@ -65,28 +72,11 @@
     gap: 0.75rem;
     padding-right: 0.75rem;
   }
-
-  .hero-cert-marquee__viewport {
-    mask-image: none;
-  }
-}
-
-/*
- * WebKit can briefly drop a masked compositing layer when its transformed
- * descendant wraps an animation iteration. Touch devices do not need the
- * decorative edge fade, so keep the continuous track on an unmasked layer.
- */
-@media (hover: none) and (pointer: coarse) {
-  .hero-cert-marquee__viewport {
-    -webkit-mask-image: none;
-    mask-image: none;
-  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .hero-cert-marquee:has(:focus-visible, [data-paused]) .hero-cert-marquee__viewport {
     overflow-x: auto;
-    mask-image: none;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
 
@@ -114,6 +104,10 @@
     min-width: 300%;
   }
 
+  .hero-cert-marquee__viewport:has(:focus-visible):not(:has([data-paused])) {
+    padding-inline: var(--badge-inset);
+  }
+
   .hero-cert-marquee__track:not([data-paused]):has(:focus-visible) {
     min-width: 100%;
     animation: none;
@@ -126,7 +120,7 @@
 @media (prefers-reduced-motion: reduce) {
   .hero-cert-marquee__viewport {
     overflow-x: auto;
-    mask-image: none;
+    padding-inline: var(--badge-inset);
   }
 
   .hero-cert-marquee__track {

@@ -12,6 +12,7 @@ const viewports = [
 function marqueeElements(page: Page) {
   return {
     marquee: page.locator('.hero-cert-marquee'),
+    fade: page.locator('.hero-cert-marquee__fade'),
     viewport: page.locator('.hero-cert-marquee__viewport'),
     track: page.locator('.hero-cert-marquee__track'),
     originals: page.locator('.hero-cert-marquee__set:not([data-clone="true"])'),
@@ -37,12 +38,13 @@ async function expectFocusedBadgeVisible(badge: Locator) {
         const viewportBounds = viewport.getBoundingClientRect()
         // The two-pixel ring and its two-pixel offset must both remain visible.
         const ringSpace = 4 - 0.5
+        const clearEdge = Math.min(40, window.innerWidth * 0.06) + ringSpace
 
         return {
           keyboardFocus: element.matches(':focus-visible'),
           insideMarquee:
-            badgeBounds.left - viewportBounds.left >= ringSpace &&
-            viewportBounds.right - badgeBounds.right >= ringSpace &&
+            badgeBounds.left - viewportBounds.left >= clearEdge &&
+            viewportBounds.right - badgeBounds.right >= clearEdge &&
             badgeBounds.top - viewportBounds.top >= ringSpace &&
             viewportBounds.bottom - badgeBounds.bottom >= ringSpace,
           insideWindow:
@@ -238,7 +240,9 @@ test('certification scrolling stays paused through keyboard navigation until res
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/')
-  const { track, badges, pauseButton } = marqueeElements(page)
+  const { track, badges, pauseButton, fade } = marqueeElements(page)
+  const mask = await fade.evaluate((element) => getComputedStyle(element).maskImage)
+  expect(mask).toContain('linear-gradient')
   const badge = badges.first()
   const resume = page.getByRole('button', { name: 'Resume certification scrolling' })
   await seekContinuousScroll(track)
@@ -250,6 +254,7 @@ test('certification scrolling stays paused through keyboard navigation until res
   await resume.focus()
   await moveFocus(page, badge, browserName)
   await expectFocusedBadgeVisible(badge)
+  await expect(fade).toHaveCSS('mask-image', mask)
   const focusedPosition = await badgePosition(badge)
   await moveFocus(page, resume, browserName, 'backward')
   await expect(resume).toBeFocused()
@@ -257,6 +262,7 @@ test('certification scrolling stays paused through keyboard navigation until res
 
   await page.keyboard.press('Enter')
   await expectMovingLeft(badge, focusedPosition)
+  await expect(fade).toHaveCSS('mask-image', mask)
 })
 
 test('desktop starts with badges filling the row from the left @desktop', async ({
@@ -354,14 +360,15 @@ test('paused badges remain painted before the first swipe @mobile', async ({
   expect(painted).toBeGreaterThan(0.5)
 })
 
-test('touch-tablet certification scrolling avoids the masked WebKit compositing path @mobile', async ({
+test('touch-tablet scrolling keeps the edge fade outside the scrolling layer @mobile', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 834, height: 1194 })
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/')
 
-  const { viewport, track } = marqueeElements(page)
+  const { viewport, track, fade } = marqueeElements(page)
+  await expect(fade).toHaveCSS('mask-image', /linear-gradient/)
   await expect(viewport).toHaveCSS('mask-image', 'none')
   await expect(track).toHaveCSS('animation-name', 'hero-cert-marquee-scroll')
   await expect(track).toHaveCSS('animation-delay', '0s')
@@ -457,6 +464,7 @@ for (const size of [viewports[1], viewports[3]]) {
     } = marqueeElements(page)
     await expect(marquee).toBeVisible()
     await expect(pauseButton).toBeHidden()
+    await expect(marqueeElements(page).fade).toHaveCSS('mask-image', /linear-gradient/)
     await expect(track).toHaveCSS('animation-name', 'none')
     await expect(originals).toHaveCSS('flex-wrap', 'wrap')
     await expect(clones).toBeHidden()

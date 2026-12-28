@@ -65,8 +65,11 @@ function revealBadge(badge: HTMLAnchorElement, viewport: HTMLDivElement) {
   badge.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
   const viewportBounds = viewport.getBoundingClientRect()
   const badgeBounds = badge.getBoundingClientRect()
-  const leftEdge = viewportBounds.left + FOCUS_RING_PADDING_PX
-  const rightEdge = viewportBounds.right - FOCUS_RING_PADDING_PX
+  const inset =
+    parseFloat(getComputedStyle(viewport).scrollPaddingInlineStart) ||
+    FOCUS_RING_PADDING_PX
+  const leftEdge = viewportBounds.left + inset
+  const rightEdge = viewportBounds.right - inset
 
   if (badgeBounds.left < leftEdge) {
     viewport.scrollLeft += badgeBounds.left - leftEdge
@@ -263,22 +266,24 @@ export function CertificationMarquee({
         </button>
       </div>
       <div className="glass-panel hero-cert-marquee">
-        <div
-          {...(paused ? mouseDrag : {})}
-          className="hero-cert-marquee__viewport"
-          onBlur={paused ? undefined : resetScrollOnBlur}
-          onFocus={revealFocusedBadge}
-          onScroll={paused ? loopScroll : undefined}
-          ref={viewportRef}
-        >
+        <div className="hero-cert-marquee__fade">
           <div
-            className="hero-cert-marquee__track"
-            ref={trackRef}
-            data-paused={paused || undefined}
+            {...(paused ? mouseDrag : {})}
+            className="hero-cert-marquee__viewport"
+            onBlur={paused ? undefined : resetScrollOnBlur}
+            onFocus={revealFocusedBadge}
+            onScroll={paused ? loopScroll : undefined}
+            ref={viewportRef}
           >
-            {paused && <CertificationList certifications={certifications} isClone />}
-            <CertificationList certifications={certifications} />
-            <CertificationList certifications={certifications} isClone />
+            <div
+              className="hero-cert-marquee__track"
+              ref={trackRef}
+              data-paused={paused || undefined}
+            >
+              {paused && <CertificationList certifications={certifications} isClone />}
+              <CertificationList certifications={certifications} />
+              <CertificationList certifications={certifications} isClone />
+            </div>
           </div>
         </div>
       </div>
