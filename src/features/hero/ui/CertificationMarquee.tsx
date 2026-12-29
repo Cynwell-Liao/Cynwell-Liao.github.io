@@ -93,19 +93,11 @@ function revealFocusedBadge(event: FocusEvent<HTMLDivElement>) {
   })
 }
 
-function resetScrollOnBlur(event: FocusEvent<HTMLDivElement>) {
-  if (!event.currentTarget.contains(event.relatedTarget)) {
-    event.currentTarget.scrollLeft = 0
-  }
-}
-
 function CertificationBadge({
   certification,
-  fetchPriority,
   isClone,
 }: {
   certification: CertificationItem
-  fetchPriority: 'auto' | 'high' | 'low'
   isClone: boolean
 }) {
   const [imageState, setImageState] = useState<'loading' | 'loaded' | 'error'>(
@@ -135,7 +127,7 @@ function CertificationBadge({
           className="hero-cert-marquee__badge-image"
           data-loading={imageState === 'loading' || undefined}
           decoding="async"
-          fetchPriority={fetchPriority}
+          fetchPriority={isClone ? 'low' : 'auto'}
           height={certification.imageHeight ?? 100}
           loading="eager"
           onError={() => {
@@ -166,13 +158,9 @@ function CertificationList({
       className="hero-cert-marquee__set"
       data-clone={isClone || undefined}
     >
-      {certifications.map((certification, index) => (
+      {certifications.map((certification) => (
         <li className="shrink-0" key={certification.credentialUrl}>
-          <CertificationBadge
-            certification={certification}
-            fetchPriority={isClone ? 'low' : index === 0 ? 'high' : 'auto'}
-            isClone={isClone}
-          />
+          <CertificationBadge certification={certification} isClone={isClone} />
         </li>
       ))}
     </ul>
@@ -186,6 +174,7 @@ export function CertificationMarquee({
   const viewportRef = useRef<HTMLDivElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
   const [pauseOffset, setPauseOffset] = useState<number | null>(null)
+  const [hovered, setHovered] = useState(false)
   const paused = pauseOffset !== null
   const mouseDrag = useMouseDrag()
   const initialScroll = useRef<number | null>(null)
@@ -247,7 +236,19 @@ export function CertificationMarquee({
   const ActionIcon = paused ? FaPlay : FaPause
 
   return (
-    <section aria-labelledby="hero-certifications-heading" className="mt-8 w-full">
+    <section
+      aria-labelledby="hero-certifications-heading"
+      className="mt-8 w-full"
+      onFocus={(event) => {
+        if (
+          !paused &&
+          event.target.matches(':focus-visible') &&
+          window.matchMedia('(prefers-reduced-motion: no-preference)').matches
+        ) {
+          togglePause()
+        }
+      }}
+    >
       <div className="mb-3 flex items-center gap-2 text-accent-800 dark:text-accent-300">
         <h2
           className="text-xs font-semibold uppercase tracking-[0.24em]"
@@ -265,12 +266,22 @@ export function CertificationMarquee({
           <ActionIcon aria-hidden="true" />
         </button>
       </div>
-      <div className="glass-panel hero-cert-marquee">
+      <div
+        className="glass-panel hero-cert-marquee"
+        onPointerEnter={(event) => {
+          setHovered(event.pointerType === 'mouse')
+        }}
+        onPointerLeave={() => {
+          setHovered(false)
+        }}
+        onPointerCancel={() => {
+          setHovered(false)
+        }}
+      >
         <div className="hero-cert-marquee__fade">
           <div
             {...(paused ? mouseDrag : {})}
             className="hero-cert-marquee__viewport"
-            onBlur={paused ? undefined : resetScrollOnBlur}
             onFocus={revealFocusedBadge}
             onScroll={paused ? loopScroll : undefined}
             ref={viewportRef}
@@ -278,6 +289,7 @@ export function CertificationMarquee({
             <div
               className="hero-cert-marquee__track"
               ref={trackRef}
+              data-hovered={hovered || undefined}
               data-paused={paused || undefined}
             >
               {paused && <CertificationList certifications={certifications} isClone />}

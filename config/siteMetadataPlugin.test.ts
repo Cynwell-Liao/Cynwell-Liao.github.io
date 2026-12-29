@@ -42,7 +42,7 @@ describe('site metadata build output', () => {
           configFile: false,
           root: directory,
           logLevel: 'silent',
-          plugins: [siteMetadataPlugin(metadata)],
+          plugins: [siteMetadataPlugin(metadata, ['https://badges.example.com'])],
         })
         return ['sitemap.xml', 'robots.txt', 'index.html'].map((file) =>
           readFileSync(path.join(directory, 'dist', file), 'utf8')
@@ -55,6 +55,9 @@ describe('site metadata build output', () => {
         `User-agent: *\nAllow: /\n\nSitemap: ${canonicalUrl}sitemap.xml\n`
       )
       expect(outputHtml).toContain('<title>Example portfolio</title>')
+      expect(outputHtml).toContain(
+        '<link rel="preconnect" href="https://badges.example.com">'
+      )
       expect(await compile()).toEqual([sitemap, robots, outputHtml])
       expect(readFileSync(path.join(directory, 'index.html'), 'utf8')).toBe(html)
       expect(readdirSync(directory).sort()).toEqual(['dist', 'index.html'])

@@ -2,7 +2,7 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
-import { readSiteMetadata } from './config/buildMetadata.ts'
+import { readBadgeOrigins, readSiteMetadata } from './config/buildMetadata.ts'
 import { sharedViteConfig } from './config/sharedViteConfig.ts'
 import { siteMetadataPlugin } from './config/siteMetadataPlugin.ts'
 
@@ -22,5 +22,9 @@ export default defineConfig({
       },
     },
   },
-  plugins: [tailwindcss(), react(), siteMetadataPlugin(siteMetadata)],
+  plugins: [
+    tailwindcss(),
+    react(),
+    siteMetadataPlugin(siteMetadata, readBadgeOrigins()),
+  ],
 })

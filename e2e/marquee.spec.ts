@@ -391,8 +391,7 @@ for (const size of viewports) {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.goto('/')
 
-    const { marquee, viewport, track, clones, badges, pauseButton } =
-      marqueeElements(page)
+    const { marquee, track, badges, pauseButton } = marqueeElements(page)
     await expect(marquee).toBeVisible()
     const normalHeight = await marquee.evaluate((element) => element.clientHeight)
     const count = await badges.count()
@@ -412,27 +411,21 @@ for (const size of viewports) {
       .toBe(true)
 
     await pauseButton.focus()
+    const resume = page.getByRole('button', { name: 'Resume certification scrolling' })
+    await expect(resume).toBeFocused()
     for (let index = 0; index < count; index += 1) {
       const badge = badges.nth(index)
       await moveFocus(page, badge, browserName)
       await expectFocusedBadgeVisible(badge)
-      await expect(track).toHaveCSS('animation-name', 'none')
-      await expect(clones).toBeHidden()
+      await expect(track).toHaveCSS('animation-play-state', 'paused')
       expect(await marquee.evaluate((element) => element.clientHeight)).toBe(
         normalHeight
       )
     }
 
-    const scroll = await viewport.evaluate((element) => ({
-      overflows: element.scrollWidth > element.clientWidth,
-      left: element.scrollLeft,
-    }))
-    if (scroll.overflows) expect(scroll.left).toBeGreaterThan(0)
-
     await page.keyboard.press('Tab')
-    await expectScrollReset(viewport)
-    await expectMovingLeft(badges.first())
-    await expect(clones).toBeVisible()
+    await expect(badges.last()).not.toBeFocused()
+    await expect(track).toHaveCSS('animation-play-state', 'paused')
 
     for (let index = count - 1; index >= 0; index -= 1) {
       const badge = badges.nth(index)
@@ -442,11 +435,16 @@ for (const size of viewports) {
         normalHeight
       )
     }
-    await moveFocus(page, pauseButton, browserName, 'backward')
-    await expect(pauseButton).toBeFocused()
-    await expectScrollReset(viewport)
-    await expectMovingLeft(badges.first())
-    await expect(clones).toBeVisible()
+    await moveFocus(page, resume, browserName, 'backward')
+    await expect(resume).toBeFocused()
+    await expect(track).toHaveCSS('animation-play-state', 'paused')
+    await page.keyboard.press('Enter')
+    // The first badge can wrap to the right immediately after resuming.
+    await expect(track).toHaveCSS('animation-play-state', 'running')
+    const elapsed = () =>
+      track.evaluate((element) => Number(element.getAnimations()[0]?.currentTime))
+    const start = await elapsed()
+    await expect.poll(elapsed).toBeGreaterThan(start)
   })
 }
 
@@ -542,15 +540,15 @@ test('rapid reverse traversal cancels page scrolling away from the focused badge
   }
 })
 
-test('certifications scroll immediately and keep moving on hover @desktop', async ({
-  page,
-}) => {
+test('certifications pause temporarily on mouse hover @desktop', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/')
 
-  const { marquee, viewport, clones, badges } = marqueeElements(page)
+  const { marquee, viewport, clones, badges, track } = marqueeElements(page)
   await expectMovingLeft(badges.first())
   await marquee.hover()
+  await expect(track).toHaveCSS('animation-play-state', 'paused')
+  await page.mouse.move(0, 0)
   await expectMovingLeft(badges.first())
   await expect(viewport).toHaveCSS('overflow-x', 'hidden')
   await expect(clones).toBeVisible()

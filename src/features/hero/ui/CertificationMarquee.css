@@ -75,7 +75,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .hero-cert-marquee:has(:focus-visible, [data-paused]) .hero-cert-marquee__viewport {
+  .hero-cert-marquee:has([data-paused]) .hero-cert-marquee__viewport {
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
@@ -98,22 +98,13 @@
     }
   }
 
-  .hero-cert-marquee__track[data-paused] {
+  .hero-cert-marquee__track:is([data-hovered], [data-paused]) {
     animation-play-state: paused;
+  }
+
+  .hero-cert-marquee__track[data-paused] {
     transform: none !important;
     min-width: 300%;
-  }
-
-  .hero-cert-marquee__viewport:has(:focus-visible):not(:has([data-paused])) {
-    padding-inline: var(--badge-inset);
-  }
-
-  .hero-cert-marquee__track:not([data-paused]):has(:focus-visible) {
-    min-width: 100%;
-    animation: none;
-    .hero-cert-marquee__set[data-clone='true'] {
-      display: none;
-    }
   }
 }
 

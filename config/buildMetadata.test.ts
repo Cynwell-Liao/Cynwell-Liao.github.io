@@ -8,6 +8,7 @@ import {
   escapeHtml,
   injectSiteMetadata,
   readAppVersion,
+  readBadgeOrigins,
   readSiteMetadata,
   resolveSiteMetadataPath,
   type SiteMetadata,
@@ -40,6 +41,15 @@ afterEach(() => {
 })
 
 describe('build metadata helpers', () => {
+  it('limits preconnects to the first two distinct badge origins', () => {
+    const file = writeTemporaryJson('profile.json', {
+      certifications: ['one/a', 'one/b', 'two/c', 'three/d'].map((path) => ({
+        imageUrl: 'https://' + path,
+      })),
+    })
+    expect(readBadgeOrigins(file)).toEqual(['https://one', 'https://two'])
+  })
+
   it('escapes values before injecting every supported placeholder', () => {
     const template =
       '__SITE_NAME__|__SITE_TITLE__|__SITE_DESCRIPTION__|__SITE_KEYWORDS__|__SITE_URL__|' +

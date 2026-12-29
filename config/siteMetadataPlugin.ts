@@ -4,12 +4,21 @@ import type { SiteMetadata } from './buildMetadata.ts'
 import type { Plugin } from 'vite'
 
 /** Emit deployment metadata without rewriting tracked source files. */
-export function siteMetadataPlugin(metadata: SiteMetadata): Plugin {
+export function siteMetadataPlugin(
+  metadata: SiteMetadata,
+  badgeOrigins: readonly string[]
+): Plugin {
   return {
     name: 'site-metadata',
     transformIndexHtml: {
       order: 'pre',
-      handler: (html) => injectSiteMetadata(html, metadata),
+      handler: (html) => ({
+        html: injectSiteMetadata(html, metadata),
+        tags: badgeOrigins.map((href) => ({
+          tag: 'link',
+          attrs: { rel: 'preconnect', href },
+        })),
+      }),
     },
     generateBundle() {
       this.emitFile({

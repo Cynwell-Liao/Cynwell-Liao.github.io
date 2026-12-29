@@ -72,6 +72,22 @@ const parseJsonFile = <T>(filePath: string, schema: z.ZodType<T>, label: string)
   return result.data
 }
 
+export function readBadgeOrigins(
+  profilePath = path.join(repositoryRoot, 'src', 'content', 'data', 'profile.json')
+) {
+  const { certifications } = parseJsonFile(
+    profilePath,
+    z.object({
+      certifications: z.array(z.object({ imageUrl: z.url({ protocol: /^https$/ }) })),
+    }),
+    'content/data/profile.json'
+  )
+  // Limit speculative connections even if future badges use many providers.
+  return [
+    ...new Set(certifications.map(({ imageUrl }) => new URL(imageUrl).origin)),
+  ].slice(0, 2)
+}
+
 export const readAppVersion = (
   packageJsonPath = path.join(repositoryRoot, 'package.json')
 ): string => {

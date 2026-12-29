@@ -72,6 +72,27 @@ describe('CertificationMarquee', () => {
     expect(button).toHaveAccessibleName('Pause certification scrolling')
   })
 
+  it('keeps a keyboard pause when the pointer and focus both leave', () => {
+    const { viewport, badges } = renderMarquee()
+    const badge = getBadge(badges, 0)
+    const media = window.matchMedia('(prefers-reduced-motion: no-preference)')
+    vi.spyOn(window, 'matchMedia').mockReturnValue(
+      Object.assign(media, { matches: true })
+    )
+    vi.spyOn(badge, 'matches').mockReturnValue(true)
+
+    fireEvent.pointerEnter(badge, { pointerType: 'mouse' })
+    fireEvent.focus(badge)
+    viewport.scrollLeft = 125
+    fireEvent.pointerLeave(badge, { pointerType: 'mouse' })
+    fireEvent.blur(badge, { relatedTarget: null })
+
+    expect(screen.getByRole('button')).toHaveAccessibleName(
+      'Resume certification scrolling'
+    )
+    expect(viewport.scrollLeft).toBe(125)
+  })
+
   it('resumes at the same fraction of the configured animation after scrolling', async () => {
     const user = userEvent.setup()
     const { viewport } = renderMarquee()
@@ -131,7 +152,7 @@ describe('CertificationMarquee', () => {
     expect(badges).toHaveLength(certifications.length)
     const images = screen.getAllByRole('img')
     expect(images[0]).toHaveAttribute('loading', 'eager')
-    expect(images[0]).toHaveAttribute('fetchpriority', 'high')
+    expect(images[0]).toHaveAttribute('fetchpriority', 'auto')
     expect(images[1]).toHaveAttribute('loading', 'eager')
     expect(images[1]).toHaveAttribute('fetchpriority', 'auto')
     const clone = container.querySelector('[data-clone="true"]')
@@ -272,17 +293,5 @@ describe('CertificationMarquee', () => {
     badge.blur()
     frames.shift()?.(0)
     expect(scrollIntoView).toHaveBeenCalledTimes(3)
-  })
-
-  it('preserves scrolling within the list and resets it when focus leaves', () => {
-    const { viewport, badges } = renderMarquee()
-    const firstBadge = getBadge(badges, 0)
-    const secondBadge = getBadge(badges, 1)
-    viewport.scrollLeft = 125
-
-    fireEvent.blur(firstBadge, { relatedTarget: secondBadge })
-    expect(viewport.scrollLeft).toBe(125)
-    fireEvent.blur(secondBadge, { relatedTarget: null })
-    expect(viewport.scrollLeft).toBe(0)
   })
 })
