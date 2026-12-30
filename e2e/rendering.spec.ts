@@ -97,26 +97,41 @@ test('brand tiles keep color feedback without scaling under reduced motion @desk
   await expect(iconTile).toHaveCSS('transform', 'none')
 })
 
-test('project and education logos respond to the heading area @desktop', async ({
-  page,
-}) => {
-  await page.goto('/')
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`project and education logos show brand borders only on heading hover in ${colorScheme} mode @desktop`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme })
+    await page.goto('/')
 
-  for (const section of ['projects', 'education']) {
-    const card = page.locator(`#${section} article`).first()
-    const heading = card.getByRole('heading', { level: 3 })
-    const logo = card.locator('.brand-logo-tile')
+    for (const section of ['projects', 'education']) {
+      const card = page.locator(`#${section} article`).first()
+      const heading = card.getByRole('heading', { level: 3 })
+      const logo = card.locator('.brand-logo-tile')
 
-    await heading.scrollIntoViewIfNeeded()
-    await expect(card).toHaveCSS('opacity', '1')
-    await heading.hover()
-    await expect(logo).toHaveCSS('transform', 'matrix(1.1, 0, 0, 1.1, 0, 0)')
+      await heading.scrollIntoViewIfNeeded()
+      await expect(card).toHaveCSS('opacity', '1')
+      const { neutral, brand } = await logo.evaluate((tile) => {
+        const probe = document.createElement('span')
+        probe.style.borderColor = 'var(--color-slate-200) var(--brand-color, #e384b2)'
+        tile.append(probe)
+        const { borderTopColor: neutral, borderRightColor: brand } =
+          getComputedStyle(probe)
+        probe.remove()
+        return { neutral, brand }
+      })
+      await expect(logo).toHaveCSS('border-color', neutral)
+      await heading.hover()
+      await expect(logo).toHaveCSS('border-color', brand)
+      await expect(logo).toHaveCSS('transform', 'matrix(1.1, 0, 0, 1.1, 0, 0)')
 
-    await card.getByRole('list').first().hover()
-    await expect(card).toHaveAttribute('data-pointer-hover', 'true')
-    await expect(logo).toHaveCSS('transform', 'none')
-  }
-})
+      await card.getByRole('list').first().hover()
+      await expect(card).toHaveAttribute('data-pointer-hover', 'true')
+      await expect(logo).toHaveCSS('border-color', neutral)
+      await expect(logo).toHaveCSS('transform', 'none')
+    }
+  })
+}
 
 test('hover visual surfaces show temporary finger feedback @mobile', async ({
   page,

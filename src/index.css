@@ -10,10 +10,6 @@
 
 @custom-variant dark (&:is(.dark *));
 
-.dark .brand-logo-tile {
-  border-color: var(--brand-color, #ffffff);
-}
-
 .brand-feedback[data-pointer-hover='true'] > :is(.brand-logo-tile, .tech-stack-tile) {
   border-color: var(--brand-color, #e384b2);
 
@@ -22,9 +18,7 @@
   }
 }
 
-.dark
-  .brand-feedback[data-pointer-hover='true']
-  > :is(.brand-logo-tile, .tech-stack-tile) {
+.dark .brand-feedback[data-pointer-hover='true'] > .tech-stack-tile {
   border-color: #ffffff;
 }
 
