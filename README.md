@@ -23,12 +23,17 @@ Forks and small improvements are welcome.
 
 ## Fork and Run
 
-Prerequisites: Node.js 24.20.0 or newer within the 24.x LTS line
-(`>=24.20.0 <25`), and npm 11.x. On Windows, install Node.js 24.24.0 using the
-official Windows `.msi` installer linked from the
-[Node.js release page](https://nodejs.org/en/blog/release/v24.24.0); npm is included.
-Restart your terminal after installation. A version manager is optional: if you
-use `nvm`, run `nvm use` from the repository root to select 24.24.0 from `.nvmrc`.
+Use Node.js 26 LTS (`>=26.15.1 <27`). Local development, CI and deployment
+use `.nvmrc` for Node.js and the `packageManager` field in `package.json` for npm.
+The bundled npm 11.21.3 also works. To match CI, run
+`npm install --global npm@12.2.3` after selecting Node 26.
+
+On Windows, use the official [Node.js 26.15.1 installer](https://nodejs.org/en/blog/release/v26.15.1)
+and restart your terminal. With nvm on macOS or Linux, run `nvm install`
+from the repository root to install and select the pinned version.
+
+In Windows PowerShell, use `npm.cmd` when forwarding flags to a script
+(for example, `npm.cmd run test:e2e -- --list`) so the script receives the flags.
 
 1. Fork this repository on GitHub.
 2. Clone your fork locally.
