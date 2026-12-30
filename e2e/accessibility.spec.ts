@@ -46,6 +46,37 @@ const scanForViolations = async (page: Page, testInfo: TestInfo) => {
   }))
 }
 
+test('keyboard focus stays visible without box shadows in forced colors @desktop @chromium-only', async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' })
+  await page.goto('/')
+  const skip = page.getByRole('link', { name: 'Skip to main content' })
+  await skip.waitFor()
+  await page.keyboard.press('Tab')
+  await expect(skip).toBeFocused()
+
+  const header = page.getByRole('banner')
+  const controls = [
+    skip,
+    header.getByRole('link', { name: /home$/u }),
+    page
+      .getByRole('navigation', { name: 'Primary navigation' })
+      .getByRole('link')
+      .first(),
+    header.getByRole('button', { name: /Switch to (light|dark) mode/u }),
+    page.locator('#home').getByRole('link').first(),
+    page.getByRole('contentinfo').getByRole('link'),
+  ]
+  for (const control of controls) {
+    await control.focus()
+    await expect(control).toBeFocused()
+    await expect(control).toHaveCSS('outline-style', 'solid')
+    await expect(control).not.toHaveCSS('outline-width', '0px')
+    await expect(control).not.toHaveCSS('outline-color', 'rgba(0, 0, 0, 0)')
+  }
+})
+
 for (const theme of ['light', 'dark'] as const) {
   for (const viewport of ['desktop', 'mobile'] as const) {
     test(`${viewport} ${theme} theme has no automated WCAG A/AA violations @${viewport}`, async ({

@@ -47,7 +47,7 @@ export function Navbar({ brandName, links, theme, onToggleTheme }: NavbarProps) 
       >
         <a
           aria-label={`${brandName} home`}
-          className="flex min-w-0 items-center gap-4 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-600 dark:focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-slate-950 md:max-lg:gap-2"
+          className="flex min-w-0 items-center gap-4 rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent-600 dark:focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-slate-950 md:max-lg:gap-2"
           href={`#${SECTION_ID.home}`}
         >
           <img alt="" className="h-9 w-9 shrink-0 rounded-sm" src={logoUrl} />
@@ -70,7 +70,7 @@ export function Navbar({ brandName, links, theme, onToggleTheme }: NavbarProps) 
             aria-label={
               theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
             }
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-slate-100 text-slate-500 transition-[color,background-color,border-color] data-[pointer-hover=true]:border-slate-300 data-[pointer-hover=true]:bg-slate-200 data-[pointer-hover=true]:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-600 dark:focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:data-[pointer-hover=true]:border-white/20 dark:data-[pointer-hover=true]:bg-white/10 dark:data-[pointer-hover=true]:text-white dark:focus-visible:ring-offset-slate-950"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-slate-100 text-slate-500 transition-[color,background-color,border-color] data-[pointer-hover=true]:border-slate-300 data-[pointer-hover=true]:bg-slate-200 data-[pointer-hover=true]:text-slate-900 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent-600 dark:focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:data-[pointer-hover=true]:border-white/20 dark:data-[pointer-hover=true]:bg-white/10 dark:data-[pointer-hover=true]:text-white dark:focus-visible:ring-offset-slate-950"
             data-pointer-hover={pointerActive}
             onClick={onToggleTheme}
             {...pointerFeedbackHandlers}

@@ -11,8 +11,8 @@ import { useTerminalWindow } from '../model/useTerminalWindow'
 import { TerminalPrompt } from './TerminalPrompt'
 import { TerminalWindowControls } from './TerminalWindowControls'
 
-import type { TerminalCaret } from './TerminalPrompt'
 import type { TerminalWindowProps } from '../model/terminal.types'
+import type { TerminalCaret } from './TerminalPrompt'
 
 import './TerminalWindow.css'
 

@@ -42,7 +42,7 @@ app  →  features  →  shared
 content  →  shared
 ```
 
-**Import rules (enforced by `import/no-restricted-paths` in `eslint.config.js`):**
+**Import rules (enforced by `import-x/no-restricted-paths` in `eslint.config.js`):**
 
 - `shared` must NOT import from `app`, `features`, or `content`.
 - `features` must NOT import from `app` or `content`.

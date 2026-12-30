@@ -187,7 +187,13 @@ describe('TerminalWindow', () => {
       fireEvent.change(input, { target: { value: command } })
       fireEvent.submit(form)
     }
-    for (let i = 0; i < MAX_TERMINAL_OUTPUT_LINES / 2; i++) submit('pwd')
+    // Fill the log in batches until the oldest output rolls off.
+    submit('echo oldest')
+    const oldest = screen.getByText('oldest')
+    for (let i = 0; i < MAX_TERMINAL_OUTPUT_LINES && oldest.isConnected; i++) {
+      submit('help')
+    }
+    expect(screen.queryByText('oldest')).not.toBeInTheDocument()
     submit('echo retained')
     const entry = screen.getByText('retained')
     submit('pwd')

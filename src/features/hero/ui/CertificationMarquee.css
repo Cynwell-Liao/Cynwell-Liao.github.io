@@ -36,7 +36,7 @@
 }
 
 @utility hero-cert-marquee__badge-link {
-  @apply relative block shrink-0 rounded-lg transition-transform duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-600 dark:focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-50 dark:focus-visible:ring-offset-slate-950;
+  @apply relative block shrink-0 rounded-lg transition-transform duration-300 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent-600 dark:focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-50 dark:focus-visible:ring-offset-slate-950;
   line-height: 0;
   scroll-margin-block: 6rem;
 }

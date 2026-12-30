@@ -97,7 +97,7 @@ export function SectionNavigation({ links, theme }: SectionNavigationProps) {
                   },
                 })}
             key={link.href}
-            className="relative z-10 inline-flex h-9 shrink-0 items-center justify-center rounded-full px-3 text-xs font-medium whitespace-nowrap transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-600 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-100 lg:px-4 lg:text-sm dark:focus-visible:ring-accent-400 dark:focus-visible:ring-offset-slate-900"
+            className="relative z-10 inline-flex h-9 shrink-0 items-center justify-center rounded-full px-3 text-xs font-medium whitespace-nowrap transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent-600 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-100 lg:px-4 lg:text-sm dark:focus-visible:ring-accent-400 dark:focus-visible:ring-offset-slate-900"
             href={link.href}
             initial={false}
             whileHover={{ opacity: 1 }}

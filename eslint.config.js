@@ -2,8 +2,9 @@ import { readdirSync } from 'node:fs'
 
 import js from '@eslint/js'
 import { defineConfig } from 'eslint/config'
-import importPlugin from 'eslint-plugin-import'
-import jsxA11y from 'eslint-plugin-jsx-a11y'
+import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript'
+import { flatConfigs as importConfigs } from 'eslint-plugin-import-x'
+import jsxA11y from 'eslint-plugin-jsx-a11y-x'
 import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import globals from 'globals'
@@ -53,8 +54,8 @@ const restrictedPaths = (ownModule) => [
 ]
 
 const importOrderRules = {
-  'import/no-duplicates': 'error',
-  'import/order': [
+  'import-x/no-duplicates': 'error',
+  'import-x/order': [
     'error',
     {
       groups: [
@@ -93,9 +94,9 @@ export default defineConfig([
       ...tseslint.configs.strictTypeChecked,
       reactHooks.configs.flat['recommended-latest'],
       reactRefresh.configs.vite,
-      jsxA11y.flatConfigs.recommended,
-      importPlugin.flatConfigs.recommended,
-      importPlugin.flatConfigs.typescript,
+      jsxA11y.configs.recommended,
+      importConfigs.recommended,
+      importConfigs.typescript,
     ],
     languageOptions: {
       ecmaVersion: 2022,
@@ -106,10 +107,7 @@ export default defineConfig([
       },
     },
     settings: {
-      'import/resolver': {
-        node: true,
-        typescript: true,
-      },
+      'import-x/resolver-next': [createTypeScriptImportResolver()],
     },
     rules: {
       ...importOrderRules,
@@ -122,15 +120,15 @@ export default defineConfig([
         'error',
         { checksVoidReturn: { attributes: false } },
       ],
-      'import/no-restricted-paths': restrictedPaths(),
-      'import/no-default-export': 'off',
+      'import-x/no-restricted-paths': restrictedPaths(),
+      'import-x/no-default-export': 'off',
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
     },
   },
   // Modules may compose their own internals; external consumers use the barrel.
   ...publicModules.map((module) => ({
     files: [`${module.slice(2)}/**/*.{ts,tsx}`],
-    rules: { 'import/no-restricted-paths': restrictedPaths(module) },
+    rules: { 'import-x/no-restricted-paths': restrictedPaths(module) },
   })),
   {
     files: ['src/**/*.{test,spec}.{ts,tsx}', 'src/test/**/*.ts'],
@@ -146,36 +144,33 @@ export default defineConfig([
     extends: [
       js.configs.recommended,
       ...tseslint.configs.recommended,
-      importPlugin.flatConfigs.recommended,
-      importPlugin.flatConfigs.typescript,
+      importConfigs.recommended,
+      importConfigs.typescript,
     ],
     languageOptions: {
       ecmaVersion: 2022,
       globals: globals.node,
     },
     settings: {
-      'import/resolver': {
-        node: true,
-        typescript: true,
-      },
+      'import-x/resolver-next': [createTypeScriptImportResolver()],
     },
     rules: {
       ...importOrderRules,
-      'import/no-default-export': 'off',
+      'import-x/no-default-export': 'off',
     },
   },
   {
     files: ['eslint.config.js', 'scripts/**/*.js'],
-    extends: [js.configs.recommended, importPlugin.flatConfigs.recommended],
+    extends: [js.configs.recommended, importConfigs.recommended],
     languageOptions: {
       ecmaVersion: 2022,
       globals: globals.node,
     },
     rules: {
       ...importOrderRules,
-      'import/no-default-export': 'off',
-      'import/no-named-as-default': 'off',
-      'import/no-unresolved': [
+      'import-x/no-default-export': 'off',
+      'import-x/no-named-as-default': 'off',
+      'import-x/no-unresolved': [
         'error',
         { ignore: ['^eslint/config$', '^typescript-eslint$'] },
       ],

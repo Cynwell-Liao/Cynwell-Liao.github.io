@@ -14,9 +14,11 @@ const boundaryMessages = async (filePath: string, source: string) => {
   if (!result) throw new Error(`ESLint returned no result for ${filePath}`)
   expect(result.fatalErrorCount).toBe(0)
   expect(
-    result.messages.filter(({ ruleId }) => ruleId === 'import/no-unresolved')
+    result.messages.filter(({ ruleId }) => ruleId === 'import-x/no-unresolved')
   ).toEqual([])
-  return result.messages.filter(({ ruleId }) => ruleId === 'import/no-restricted-paths')
+  return result.messages.filter(
+    ({ ruleId }) => ruleId === 'import-x/no-restricted-paths'
+  )
 }
 
 describe('resolved module boundaries', () => {
