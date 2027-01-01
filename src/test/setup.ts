@@ -49,7 +49,7 @@ const stripTransientMotionProps = (props: Record<string, unknown>) =>
 
 vi.mock('framer-motion', () => {
   const componentCache = new Map<string, ComponentType<MockMotionProps>>()
-  const motion = new Proxy(
+  const m = new Proxy(
     {},
     {
       get: (_, key: string | symbol) => {
@@ -83,8 +83,7 @@ vi.mock('framer-motion', () => {
     AnimatePresence: Passthrough,
     domAnimation: {},
     LazyMotion: Passthrough,
-    m: motion,
-    motion,
+    m,
     MotionConfig: Passthrough,
     useDragControls: () => ({
       start: () => undefined,

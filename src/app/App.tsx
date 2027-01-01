@@ -44,7 +44,7 @@ function App() {
   }, [])
 
   return (
-    <LazyMotion features={domAnimation}>
+    <LazyMotion features={domAnimation} strict>
       <MotionConfig reducedMotion="user">
         <div className="relative overflow-x-clip pb-20" inert={terminalExpanded}>
           <a

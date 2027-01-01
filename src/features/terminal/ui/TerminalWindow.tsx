@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { FiFolder, FiTerminal } from 'react-icons/fi'
 
@@ -195,7 +195,7 @@ export function TerminalWindow(props: TerminalWindowProps) {
   return (
     <div className="terminal-desktop" data-theme={theme}>
       {minimized && !onMinimizedChange && (
-        <motion.button
+        <m.button
           animate={{ opacity: 1, y: 0 }}
           aria-label="Restore terminal"
           className="terminal-dock-item"
@@ -214,11 +214,11 @@ export function TerminalWindow(props: TerminalWindowProps) {
           </span>
           <span>Terminal</span>
           <span aria-hidden className="terminal-dock-indicator" />
-        </motion.button>
+        </m.button>
       )}
       <AnimatePresence>
         {!minimized && (
-          <motion.div
+          <m.div
             animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
             aria-label="Terminal"
             className={cn(
@@ -380,7 +380,7 @@ export function TerminalWindow(props: TerminalWindowProps) {
                 type="button"
               />
             )}
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
     </div>

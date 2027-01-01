@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from 'framer-motion'
+import { m, useReducedMotion } from 'framer-motion'
 
 import { useTerminalControlPress } from '../model/useTerminalControlPress'
 
@@ -46,7 +46,7 @@ export function TerminalWindowControls({
         onClick={onClose}
         type="button"
       >
-        <motion.span
+        <m.span
           animate={closePress.animation}
           className="terminal-window-control-dot"
           initial={false}
@@ -59,7 +59,7 @@ export function TerminalWindowControls({
           >
             <path d="m3.7 3.7 4.6 4.6m0-4.6L3.7 8.3" />
           </svg>
-        </motion.span>
+        </m.span>
       </button>
       <button
         {...minimizePress.handlers}
@@ -70,7 +70,7 @@ export function TerminalWindowControls({
         onClick={onMinimize}
         type="button"
       >
-        <motion.span
+        <m.span
           animate={minimizePress.animation}
           className="terminal-window-control-dot"
           initial={false}
@@ -83,7 +83,7 @@ export function TerminalWindowControls({
           >
             <path d="M3 6h6" />
           </svg>
-        </motion.span>
+        </m.span>
       </button>
       <button
         {...expandPress.handlers}
@@ -94,7 +94,7 @@ export function TerminalWindowControls({
         onClick={onToggleExpanded}
         type="button"
       >
-        <motion.span
+        <m.span
           animate={expandPress.animation}
           className="terminal-window-control-dot"
           initial={false}
@@ -114,7 +114,7 @@ export function TerminalWindowControls({
               }
             />
           </svg>
-        </motion.span>
+        </m.span>
       </button>
     </div>
   )

@@ -1,6 +1,6 @@
 {
   "name": "cynwell-liao-portfolio",
-  "version": "1.12.1",
+  "version": "1.12.2",
   "description": "Personal Portfolio and Resume Website",
   "author": "Cynwell Liao",
   "license": "MIT",
@@ -33,10 +33,10 @@
     "build:og-cover": "node scripts/build-og-image.js"
   },
   "dependencies": {
-    "@fontsource-variable/jetbrains-mono": "^6.0.1",
-    "@fontsource-variable/sora": "^6.0.1",
+    "@fontsource-variable/jetbrains-mono": "^6.0.2",
+    "@fontsource-variable/sora": "^6.0.2",
     "clsx": "^2.1.1",
-    "framer-motion": "^15.0.4",
+    "framer-motion": "^15.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-icons": "^5.7.0",
