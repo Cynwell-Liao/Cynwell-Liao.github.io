@@ -10,7 +10,7 @@ export function CardDetails({ description, items }: CardDetailsProps) {
         {description}
       </p>
 
-      <ul className="space-y-3 border-t border-slate-200 pt-6 dark:border-white/10">
+      <ul className="space-y-3">
         {items.map((item) => (
           <li
             className="flex items-start gap-3 text-sm leading-snug font-normal text-slate-600 dark:text-slate-400"

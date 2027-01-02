@@ -98,7 +98,7 @@ test('brand tiles keep color feedback without scaling under reduced motion @desk
 })
 
 for (const colorScheme of ['light', 'dark'] as const) {
-  test(`degrees and project summaries match skill labels in ${colorScheme} mode`, async ({
+  test(`degrees and project summaries match skill labels and have no divider in ${colorScheme} mode`, async ({
     page,
   }) => {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
@@ -126,6 +126,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
         for (const [name, value] of styles) {
           await expect(description).toHaveCSS(name, value)
         }
+        await expect(description).toHaveCSS('border-bottom-width', '0px')
+        await expect(card.getByRole('list')).toHaveCSS('border-top-width', '0px')
       }
     }
   })
