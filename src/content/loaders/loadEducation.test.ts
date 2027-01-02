@@ -31,6 +31,14 @@ describe('education content', () => {
       [{ ...createValidEducation()[0], logoUrl: 'http://example.com/logo.png' }],
     ],
     ['the removed icon field', [{ ...createValidEducation()[0], icon: 'typescript' }]],
+    [
+      'the removed location field',
+      [{ ...createValidEducation()[0], location: 'Example City' }],
+    ],
+    [
+      'the removed duration field',
+      [{ ...createValidEducation()[0], duration: '2022 — 2024' }],
+    ],
     ['an invalid color', [{ ...createValidEducation()[0], color: 'blue' }]],
     ['an unknown property', [{ ...createValidEducation()[0], unexpected: true }]],
   ])('rejects %s', (_description, input) => {

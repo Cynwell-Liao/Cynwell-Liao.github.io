@@ -18,7 +18,6 @@ export const terminalTestProjects: Project[] = [
     title: 'Alpha Project',
     summary: 'The first deterministic test project.',
     highlights: ['Reliable'],
-    stack: ['TypeScript'],
     liveUrl: 'https://example.com/alpha',
     repoUrl: 'https://github.com/test-engineer/alpha',
   },
@@ -27,7 +26,6 @@ export const terminalTestProjects: Project[] = [
     title: 'Beta Project',
     summary: 'The second deterministic test project.',
     highlights: ['Accessible'],
-    stack: ['React'],
     repoUrl: 'https://github.com/test-engineer/beta',
   },
 ]

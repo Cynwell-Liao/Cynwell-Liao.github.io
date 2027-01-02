@@ -9,7 +9,7 @@ against its schema.
 | File             | Configure                                                                    |
 | ---------------- | ---------------------------------------------------------------------------- |
 | `profile.json`   | Identity, social links, biography, navigation, certifications, and UI labels |
-| `projects.json`  | Project cards, technology lists, and project links                           |
+| `projects.json`  | Project summaries, highlights, and links                                     |
 | `skills.json`    | Skill groups, icon keys, notes, and optional brand colours                   |
 | `education.json` | Institutions, qualifications, achievements, and optional logos               |
 | `site.json`      | Canonical URL, search metadata, social preview metadata, and structured data |

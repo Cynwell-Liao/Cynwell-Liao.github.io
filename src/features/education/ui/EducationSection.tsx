@@ -6,6 +6,7 @@ import { useCardReveal } from '@shared/lib/motion'
 import { SECTION_ID } from '@shared/lib/navigation'
 import { usePointerFeedback } from '@shared/lib/pointer/usePointerFeedback'
 import { BrandHeading } from '@shared/ui/BrandHeading'
+import { CardDetails } from '@shared/ui/CardDetails'
 import { SectionHeading } from '@shared/ui/SectionHeading'
 
 import type { EducationItem } from '../model/education.types'
@@ -49,44 +50,11 @@ function EducationCard({ item, index }: { item: EducationItem; index: number }) 
       />
 
       <div className="relative z-10 flex h-full flex-col">
-        <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+        <div className="mb-6">
           <BrandHeading logoUrl={item.logoUrl} title={item.institution} />
         </div>
 
-        <div className="mb-6 flex flex-col gap-1 border-b border-slate-200 pb-6 dark:border-white/10">
-          <span className="text-base leading-snug font-semibold text-slate-900 dark:text-slate-100">
-            {item.degree}
-          </span>
-          <div className="mt-1 flex flex-wrap items-center gap-2">
-            <span className="w-fit rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-xs leading-none font-mono text-accent-600 dark:border-white/10 dark:bg-white/5 dark:text-accent-400">
-              {item.duration}
-            </span>
-            {item.location && (
-              <span className="text-sm leading-snug font-normal text-slate-500 dark:text-slate-400">
-                {item.location}
-              </span>
-            )}
-          </div>
-        </div>
-
-        <ul className="mt-auto space-y-3">
-          {item.achievements.map((achievement) => (
-            <li
-              className="flex items-start gap-3 text-sm leading-snug font-normal text-slate-600 dark:text-slate-400"
-              key={achievement}
-            >
-              <span
-                aria-hidden="true"
-                className="mt-2 h-1.5 w-1.5 flex-shrink-0 rounded-full shadow-[0_0_8px_rgba(0,0,0,0.5)]"
-                style={{
-                  backgroundColor: 'var(--brand-color, #e384b2)',
-                  boxShadow: '0 0 8px var(--brand-color, #e384b2)',
-                }}
-              />
-              <span>{achievement}</span>
-            </li>
-          ))}
-        </ul>
+        <CardDetails description={item.degree} items={item.achievements} />
       </div>
     </m.article>
   )

@@ -9,7 +9,6 @@
       "Set up async workflows with Google Pub/Sub and tuned thread pools (16 concurrent threads), provisioning GCP infrastructure (Cloud Run, Cloud SQL, Storage) via Terraform",
       "Established CI/CD with GitHub Actions utilising multi-stage Docker builds (reducing image size by ~40%) and ensured production monitoring with OpenTelemetry tracing and structured logging"
     ],
-    "stack": ["Java", "Spring Boot", "MySQL", "Pub/Sub", "Terraform", "GCP"],
     "logoUrl": "https://www.google.com/s2/favicons?sz=256&domain=cheap.guide",
     "logoColor": "#FF7070"
   },
@@ -23,7 +22,6 @@
       "Engineered a DevSecOps CI/CD pipeline in GitHub Actions, enforcing Test-driven development across 600+ automated tests, Mypy strict type-checking, Bandit security scanning, and multi-stage Docker builds",
       "Added comprehensive monitoring and tracing with LangSmith for LLM behaviour and OpenTelemetry + the Grafana stack (Loki, Tempo, Prometheus, Alloy) to observe complex backend workflows"
     ],
-    "stack": ["Python", "Django", "PostgreSQL", "LangChain", "Docker", "AWS"],
     "logoUrl": "https://parkpie-landing.vercel.app/favicon.ico",
     "logoColor": "#609030"
   }

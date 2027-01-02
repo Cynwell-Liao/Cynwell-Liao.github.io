@@ -1,18 +1,14 @@
 [
   {
     "institution": "The University of Melbourne",
-    "location": "Melbourne, Victoria, Australia",
-    "degree": "Master of Information Technology (with Distinction), Computing",
-    "duration": "2026",
+    "degree": "Master of Information Technology (with Distinction), Computer Science",
     "achievements": ["Melbourne Plus Award issued by the University of Melbourne"],
     "logoUrl": "https://www.google.com/s2/favicons?sz=256&domain=unimelb.edu.au",
     "color": "#000F46"
   },
   {
     "institution": "Harvard University",
-    "location": "Cambridge, Massachusetts, United States",
     "degree": "Short-term Exchange, Project Management",
-    "duration": "2025",
     "achievements": [
       "Engineering Exchange Scholarship issued by Faculty of Engineering and Information Technology (FEIT), University of Melbourne"
     ],
@@ -21,9 +17,7 @@
   },
   {
     "institution": "Queensland University of Technology",
-    "location": "Brisbane, Queensland, Australia",
     "degree": "Bachelor of Business, International Business",
-    "duration": "2024",
     "achievements": [
       "QUT Executive Deans' Commendation for Academic Excellence issued by Executive Dean, Faculty of Business and Law, QUT"
     ],

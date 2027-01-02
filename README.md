@@ -81,7 +81,7 @@ mistakes cannot silently produce unused settings.
 
 ### Step 2 — Projects _(required)_
 
-Edit `src/content/data/projects.json` — title, summary, highlights, stack, links.
+Edit `src/content/data/projects.json` — title, summary, highlights, links.
 
 ### Step 3 — Skills & Education _(required)_
 

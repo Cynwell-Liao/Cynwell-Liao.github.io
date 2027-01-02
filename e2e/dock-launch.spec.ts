@@ -234,6 +234,10 @@ for (const label of ['GitHub', 'LinkedIn'] as const) {
     await observeLaunch(launcher)
     await launcher.tap()
     await expect(page).toHaveURL(browserName === 'webkit' ? probeHref : externalHref)
+    if (browserName === 'webkit') {
+      // The URL can change before the hashchange listener records the navigation.
+      await page.waitForFunction(() => window.dockLaunchProbe.opens.length > 0)
+    }
     const probe =
       browserName === 'webkit'
         ? await page.evaluate(() => window.dockLaunchProbe)

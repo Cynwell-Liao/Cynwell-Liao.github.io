@@ -9,6 +9,25 @@ export const nonBlankTextSchema = z
   .string()
   .check(z.trim(), z.minLength(1, 'Must contain non-whitespace text'))
 
+export const uniqueTextListSchema = (label: string) =>
+  z.array(nonBlankTextSchema).check(
+    z.minLength(1),
+    z.superRefine((items, context) => {
+      const seen = new Set<string>()
+      items.forEach((item, index) => {
+        const normalized = item.toLocaleLowerCase('en-US')
+        if (seen.has(normalized)) {
+          context.addIssue({
+            code: 'custom',
+            message: label + ' must be unique (case-insensitive)',
+            path: [index],
+          })
+        }
+        seen.add(normalized)
+      })
+    })
+  )
+
 export const httpsUrlSchema = z.pipe(
   nonBlankTextSchema,
   z.url({ protocol: /^https$/, error: 'Must use the HTTPS protocol' })

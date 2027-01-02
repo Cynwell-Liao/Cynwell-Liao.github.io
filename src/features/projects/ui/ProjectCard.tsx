@@ -5,6 +5,7 @@ import { getMotionBrandColorStyle } from '@shared/lib/brand'
 import { useCardReveal } from '@shared/lib/motion'
 import { usePointerFeedback } from '@shared/lib/pointer/usePointerFeedback'
 import { BrandHeading } from '@shared/ui/BrandHeading'
+import { CardDetails } from '@shared/ui/CardDetails'
 
 import { ProjectActionLink } from './ProjectActionLink'
 
@@ -47,59 +48,29 @@ export function ProjectCard({
       <div className="relative z-10 flex h-full flex-col">
         <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
           <BrandHeading logoUrl={project.logoUrl} title={project.title} />
-          <div className="flex items-center gap-3">
-            {project.liveUrl ? (
-              <ProjectActionLink
-                href={project.liveUrl}
-                icon={FiExternalLink}
-                label={liveLabel}
-                projectTitle={project.title}
-              />
-            ) : null}
-            {project.repoUrl ? (
-              <ProjectActionLink
-                href={project.repoUrl}
-                icon={FiGithub}
-                label={sourceLabel}
-                projectTitle={project.title}
-              />
-            ) : null}
-          </div>
+          {project.liveUrl || project.repoUrl ? (
+            <div className="flex items-center gap-3">
+              {project.liveUrl ? (
+                <ProjectActionLink
+                  href={project.liveUrl}
+                  icon={FiExternalLink}
+                  label={liveLabel}
+                  projectTitle={project.title}
+                />
+              ) : null}
+              {project.repoUrl ? (
+                <ProjectActionLink
+                  href={project.repoUrl}
+                  icon={FiGithub}
+                  label={sourceLabel}
+                  projectTitle={project.title}
+                />
+              ) : null}
+            </div>
+          ) : null}
         </div>
 
-        <p className="body-copy mb-8 text-slate-700 dark:text-slate-300">
-          {project.summary}
-        </p>
-
-        <ul className="mb-8 flex-grow space-y-3 border-t border-slate-200 pt-6 dark:border-white/10">
-          {project.highlights.map((highlight) => (
-            <li
-              className="flex items-start gap-3 text-sm leading-snug font-normal text-slate-600 dark:text-slate-400"
-              key={highlight}
-            >
-              <span
-                aria-hidden="true"
-                className="mt-2 h-1.5 w-1.5 flex-shrink-0 rounded-full"
-                style={{
-                  backgroundColor: 'var(--brand-color, #e384b2)',
-                  boxShadow: '0 0 8px var(--brand-color, #e384b2)',
-                }}
-              />
-              <span>{highlight}</span>
-            </li>
-          ))}
-        </ul>
-
-        <div className="mt-auto flex flex-wrap gap-2 border-t border-slate-200 pt-6 dark:border-white/10">
-          {project.stack.map((tech) => (
-            <span
-              className="rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-xs leading-none font-mono text-accent-600 transition-colors in-data-[pointer-hover=true]:border-accent-400/50 dark:border-white/10 dark:bg-white/5 dark:text-accent-400 dark:in-data-[pointer-hover=true]:border-accent-500/30"
-              key={tech}
-            >
-              {tech}
-            </span>
-          ))}
-        </div>
+        <CardDetails description={project.summary} items={project.highlights} />
       </div>
     </m.article>
   )

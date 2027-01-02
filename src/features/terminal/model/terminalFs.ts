@@ -63,14 +63,12 @@ export function createTerminalFs(content: TerminalContent): Directory {
         [
           'education.md',
           file(
-            education.flatMap(
-              ({ institution, degree, duration, location, achievements }) => [
-                `## ${institution}`,
-                `${degree} · ${duration}${location ? ` · ${location}` : ''}`,
-                ...achievements.map((achievement) => `- ${achievement}`),
-                '',
-              ]
-            )
+            education.flatMap(({ institution, degree, achievements }) => [
+              `## ${institution}`,
+              degree,
+              ...achievements.map((achievement) => `- ${achievement}`),
+              '',
+            ])
           ),
         ],
         [
@@ -101,8 +99,6 @@ export function createTerminalFs(content: TerminalContent): Directory {
                       project.summary,
                       '',
                       ...project.highlights.map((highlight) => `- ${highlight}`),
-                      '',
-                      `Stack: ${project.stack.join(', ')}`,
                     ]),
                   ],
                   ...(project.liveUrl

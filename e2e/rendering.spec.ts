@@ -98,6 +98,38 @@ test('brand tiles keep color feedback without scaling under reduced motion @desk
 })
 
 for (const colorScheme of ['light', 'dark'] as const) {
+  test(`degrees and project summaries match skill labels in ${colorScheme} mode`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
+    await page.goto('/')
+
+    const { title } = await firstSkill(page)
+    const properties = [
+      'font-family',
+      'font-size',
+      'font-weight',
+      'line-height',
+      'color',
+      'letter-spacing',
+    ]
+    const styles = await title.evaluate((element, names) => {
+      const style = getComputedStyle(element)
+      return names.map((name) => [name, style.getPropertyValue(name)] as const)
+    }, properties)
+
+    for (const section of ['projects', 'education']) {
+      const cards = page.locator(`#${section} article`)
+      await expect(cards.first()).toBeVisible()
+      for (const card of await cards.all()) {
+        const description = card.getByRole('paragraph')
+        for (const [name, value] of styles) {
+          await expect(description).toHaveCSS(name, value)
+        }
+      }
+    }
+  })
+
   test(`project and education logos show brand borders only on heading hover in ${colorScheme} mode @desktop`, async ({
     page,
   }) => {
@@ -183,7 +215,7 @@ test('hover visual surfaces show temporary finger feedback @mobile', async ({
     page.locator('#projects article').first(),
     page.locator('#education article').first(),
   ]) {
-    const title = card.locator('.brand-title')
+    const title = card.getByRole('heading', { level: 3 })
     const settledColor = () =>
       title.evaluate(async (element) => {
         await Promise.all(

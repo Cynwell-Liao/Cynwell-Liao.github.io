@@ -27,7 +27,6 @@ describe('EducationSection', () => {
         name: 'Example Institute of Technology',
       })
     ).toBeInTheDocument()
-    expect(within(region).getByText('Example City')).toBeInTheDocument()
     expect(
       within(region).getByText('Master of Software Engineering')
     ).toBeInTheDocument()
@@ -67,15 +66,11 @@ describe('EducationSection', () => {
     expect(screen.getByRole('article').querySelector('svg')).not.toBeInTheDocument()
   })
 
-  it('supports education entries without optional location or color metadata', () => {
-    const item = createEducationItem({
-      color: undefined,
-      location: undefined,
-    })
+  it('supports education entries without a custom color', () => {
+    const item = createEducationItem({ color: undefined })
     render(<EducationSection {...headingProps} education={[item]} />)
 
-    expect(screen.queryByText('Example City')).not.toBeInTheDocument()
-    expect(screen.queryByAltText('')).toBeInTheDocument()
+    expect(screen.getByRole('article').style.getPropertyValue('--brand-color')).toBe('')
     expect(screen.getByText('Graduated with distinction')).toBeInTheDocument()
   })
 

@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest'
 
 import type { Project } from '@shared/types/portfolio.types'
 
-import { createSkillCategory, createSkillItem } from '../../../test/factories/portfolio'
+import {
+  createEducationItem,
+  createSkillCategory,
+  createSkillItem,
+} from '../../../test/factories/portfolio'
 import { getRequired } from '../../../test/getRequired'
 
 import {
@@ -65,6 +69,37 @@ describe('terminal', () => {
     expect(result?.output).toEqual([
       { text: category.title },
       { text: '  ' + item.name + ' — ' + item.note },
+    ])
+  })
+
+  it('lists only the institution, degree, and achievements in education.md', () => {
+    const item = createEducationItem()
+    const result = resolveTerminalCommand({
+      rawInput: 'cat education.md',
+      profile,
+      projects,
+      theme: 'light',
+      commandHistory: [],
+      education: [item],
+    })
+
+    expect(result?.output.map(({ text }) => text)).toEqual([
+      `## ${item.institution}`,
+      item.degree,
+      ...item.achievements.map((achievement) => `- ${achievement}`),
+      '',
+    ])
+  })
+
+  it('ends the project README with the highlights', () => {
+    const result = runCommand(`cat projects/${firstProject.id}/README.md`)
+
+    expect(result?.output.map(({ text }) => text)).toEqual([
+      `# ${firstProject.title}`,
+      '',
+      firstProject.summary,
+      '',
+      ...firstProject.highlights.map((highlight) => `- ${highlight}`),
     ])
   })
 
@@ -132,7 +167,6 @@ describe('terminal', () => {
         title: 'No Link',
         summary: 'No link configured',
         highlights: ['Deterministic fixture'],
-        stack: ['TypeScript'],
       },
     ]
 

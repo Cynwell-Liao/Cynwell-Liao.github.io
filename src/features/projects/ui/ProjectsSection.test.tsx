@@ -29,7 +29,6 @@ describe('ProjectsSection', () => {
       within(article).getByRole('heading', { level: 3, name: 'Example Project' })
     ).toBeInTheDocument()
     expect(within(article).getByRole('list')).toHaveTextContent('Validated behavior')
-    expect(within(article).getByText('TypeScript')).toBeVisible()
     expect(
       within(article).getByText('A deterministic project summary.')
     ).toBeInTheDocument()

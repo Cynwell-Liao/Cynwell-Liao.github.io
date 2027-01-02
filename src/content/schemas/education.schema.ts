@@ -1,33 +1,19 @@
 import { z } from 'zod/mini'
 
-import { hexColorSchema, httpsUrlSchema, nonBlankTextSchema } from './primitives'
+import {
+  hexColorSchema,
+  httpsUrlSchema,
+  nonBlankTextSchema,
+  uniqueTextListSchema,
+} from './primitives'
 
-const educationItemSchema = z
-  .strictObject({
-    institution: nonBlankTextSchema,
-    location: z.optional(nonBlankTextSchema),
-    degree: nonBlankTextSchema,
-    duration: nonBlankTextSchema,
-    achievements: z.array(nonBlankTextSchema).check(z.minLength(1)),
-    logoUrl: z.optional(httpsUrlSchema),
-    color: z.optional(hexColorSchema),
-  })
-  .check(
-    z.superRefine((item, context) => {
-      const seenAchievements = new Set<string>()
-      item.achievements.forEach((achievement, index) => {
-        const normalizedAchievement = achievement.toLocaleLowerCase('en-US')
-        if (seenAchievements.has(normalizedAchievement)) {
-          context.addIssue({
-            code: 'custom',
-            message: 'Education achievements must be unique (case-insensitive)',
-            path: ['achievements', index],
-          })
-        }
-        seenAchievements.add(normalizedAchievement)
-      })
-    })
-  )
+const educationItemSchema = z.strictObject({
+  institution: nonBlankTextSchema,
+  degree: nonBlankTextSchema,
+  achievements: uniqueTextListSchema('Education achievements'),
+  logoUrl: z.optional(httpsUrlSchema),
+  color: z.optional(hexColorSchema),
+})
 
 export const educationSchema = z
   .array(educationItemSchema)

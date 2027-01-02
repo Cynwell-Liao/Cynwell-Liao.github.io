@@ -44,9 +44,7 @@ export interface NavLink {
 
 export interface EducationItem {
   readonly institution: string
-  readonly location?: string | undefined
   readonly degree: string
-  readonly duration: string
   readonly achievements: readonly string[]
   readonly logoUrl?: string | undefined
   readonly color?: string | undefined
@@ -69,7 +67,6 @@ export interface Project {
   readonly title: string
   readonly summary: string
   readonly highlights: readonly string[]
-  readonly stack: readonly string[]
   readonly logoUrl?: string | undefined
   readonly logoColor?: string | undefined
   readonly repoUrl?: string | undefined

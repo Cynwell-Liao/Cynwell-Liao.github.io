@@ -11,7 +11,6 @@ export const createProject = (overrides: Partial<Project> = {}): Project => ({
   title: 'Example Project',
   summary: 'A deterministic project summary.',
   highlights: ['Validated behavior', 'Accessible interface'],
-  stack: ['TypeScript', 'React'],
   logoUrl: 'https://example.com/logo.png',
   logoColor: '#123ABC',
   liveUrl: 'https://example.com/project',
@@ -23,9 +22,7 @@ export const createEducationItem = (
   overrides: Partial<EducationItem> = {}
 ): EducationItem => ({
   institution: 'Example Institute of Technology',
-  location: 'Example City',
   degree: 'Master of Software Engineering',
-  duration: '2022 — 2024',
   achievements: ['Graduated with distinction'],
   logoUrl: 'https://example.com/institute.png',
   color: '#123ABC',

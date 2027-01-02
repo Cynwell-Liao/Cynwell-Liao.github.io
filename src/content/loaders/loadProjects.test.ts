@@ -22,6 +22,10 @@ describe('projects content', () => {
   it.each([
     ['an empty collection', []],
     ['empty highlights', [{ ...createValidProjects()[0], highlights: [] }]],
+    [
+      'the removed stack field',
+      [{ ...createValidProjects()[0], stack: ['TypeScript'] }],
+    ],
     ['an invalid slug', [{ ...createValidProjects()[0], id: 'not a slug' }]],
     [
       'a non-HTTPS URL',
@@ -40,18 +44,13 @@ describe('projects content', () => {
     ).toThrow(/Project IDs must be unique \(case-insensitive\)/)
   })
 
-  it.each(['highlights', 'stack'] as const)(
-    'rejects duplicate project %s case-insensitively',
-    (field) => {
-      const project = getRequired(createValidProjects(), 0, 'project fixture')
-      const value = getRequired(project[field], 0, `project ${field} fixture`)
-      project[field].push(value.toLocaleUpperCase('en-US'))
+  it('rejects duplicate project highlights case-insensitively', () => {
+    const project = getRequired(createValidProjects(), 0, 'project fixture')
+    const highlight = getRequired(project.highlights, 0, 'project highlight')
+    project.highlights.push(highlight.toLocaleUpperCase('en-US'))
 
-      expect(() => parseProjects([project])).toThrow(
-        new RegExp(`Project ${field} must be unique`)
-      )
-    }
-  )
+    expect(() => parseProjects([project])).toThrow(/Project highlights must be unique/)
+  })
 
   it('reports nested and root paths and preserves the Zod error as cause', () => {
     let nestedError: Error | undefined

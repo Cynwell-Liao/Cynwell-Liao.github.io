@@ -1,9 +1,7 @@
 export const createValidEducation = () => [
   {
     institution: 'Example Institute of Technology',
-    location: 'Example City',
     degree: 'Master of Software Engineering',
-    duration: '2022 — 2024',
     achievements: ['Graduated with distinction'],
     logoUrl: 'https://example.com/institute.png',
     color: '#123ABC',
@@ -16,7 +14,6 @@ export const createValidProjects = () => [
     title: 'Example Project',
     summary: 'A deterministic project fixture.',
     highlights: ['Validated at runtime'],
-    stack: ['TypeScript'],
     logoUrl: 'https://example.com/project-logo.png',
     logoColor: '#123ABC',
     repoUrl: 'https://github.com/example/example-project',
