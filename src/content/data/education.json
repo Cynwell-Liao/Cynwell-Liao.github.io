@@ -1,7 +1,7 @@
 [
   {
     "institution": "The University of Melbourne",
-    "location": "Melbourne, VIC, Australia",
+    "location": "Melbourne, Victoria, Australia",
     "degree": "Master of Information Technology (with Distinction), Computing",
     "duration": "2026",
     "achievements": ["Melbourne Plus Award issued by the University of Melbourne"],
@@ -10,7 +10,7 @@
   },
   {
     "institution": "Harvard University",
-    "location": "Cambridge, MA, USA",
+    "location": "Cambridge, Massachusetts, United States",
     "degree": "Short-term Exchange, Project Management",
     "duration": "2025",
     "achievements": [
@@ -21,7 +21,7 @@
   },
   {
     "institution": "Queensland University of Technology",
-    "location": "Brisbane, QLD, Australia",
+    "location": "Brisbane, Queensland, Australia",
     "degree": "Bachelor of Business, International Business",
     "duration": "2024",
     "achievements": [
